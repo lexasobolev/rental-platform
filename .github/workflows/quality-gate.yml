@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gate-${{ github.head_ref }}
+  group: gate-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 env:
