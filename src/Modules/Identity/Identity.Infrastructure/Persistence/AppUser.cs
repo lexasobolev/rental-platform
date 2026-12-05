@@ -1,0 +1,19 @@
+using Microsoft.AspNetCore.Identity;
+
+namespace RentalPlatform.Identity.Infrastructure.Persistence;
+
+/// <summary>ASP.NET Core Identity user with the profile fields of the rental platform.</summary>
+public sealed class AppUser : IdentityUser<Guid>
+{
+    public string? DisplayName { get; set; }
+
+    public string PreferredLanguage { get; set; } = "en";
+
+    public bool EmailNotifications { get; set; } = true;
+
+    public bool LineNotifications { get; set; }
+
+    public string? LineUserId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
