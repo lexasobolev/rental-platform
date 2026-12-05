@@ -14,7 +14,7 @@ public class ModuleBoundaryTests
     private static readonly string[] Modules = ["Listings"];
     private static readonly string[] Layers = ["Contracts", "Domain", "Application", "Infrastructure"];
 
-    private static IEnumerable<Assembly> LoadedSolutionAssemblies()
+    private static List<Assembly> LoadedSolutionAssemblies()
     {
         var api = typeof(Program).Assembly;
         var queue = new Queue<Assembly>([api]);
@@ -32,7 +32,7 @@ public class ModuleBoundaryTests
             }
         }
 
-        return seen.Values;
+        return [.. seen.Values];
     }
 
     private static Assembly Layer(string module, string layer) =>

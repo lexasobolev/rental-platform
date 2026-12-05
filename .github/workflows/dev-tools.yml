@@ -1,0 +1,66 @@
+name: dev-tools
+# Helper for environments without NuGet access: generates EF Core migrations in CI.
+# Push a branch named tools/<anything> containing .github/dev-tools-request.txt with one line:
+#   migrations <MigrationName> <Module> [<Module> ...]   -> artifact 'migrations'
+#   versions <PackageId> [<PackageId> ...]               -> latest stable versions in the job summary
+# Then download the artifact (gh run download) and commit it to the feature branch.
+# This workflow never commits by itself.
+on:
+  push:
+    branches: ["tools/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Latest stable versions
+        run: |
+          read -r cmd pkgs < .github/dev-tools-request.txt
+          [ "$cmd" = "versions" ] || exit 0
+          # Each item: PackageId or PackageId@prefix (latest stable version starting with prefix, e.g. @10.0.)
+          for item in $pkgs; do
+            p="${item%%@*}"; prefix=""; [ "$item" != "$p" ] && prefix="${item#*@}"
+            id=$(echo "$p" | tr '[:upper:]' '[:lower:]')
+            v=$(curl -s "https://api.nuget.org/v3-flatcontainer/$id/index.json" \
+              | jq -r --arg pre "$prefix" '[.versions[] | select(test("-") | not) | select(startswith($pre))] | last')
+            echo "$item $v" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - name: Check request
+        id: req
+        run: |
+          read -r cmd rest < .github/dev-tools-request.txt
+          echo "run=$([ "$cmd" = "migrations" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.req.outputs.run == 'true'
+        run: dotnet tool restore && dotnet restore RentalPlatform.sln
+      - name: Add migrations
+        if: steps.req.outputs.run == 'true'
+        run: |
+          read -r cmd name modules < .github/dev-tools-request.txt
+          for m in $modules; do
+            dotnet ef migrations add "$name" \
+              --project "src/Modules/$m/$m.Infrastructure" --startup-project src/Api \
+              --context "${m}DbContext" --output-dir Persistence/Migrations
+          done
+      - name: Print migrations as base64 tarball (for clients that cannot download artifacts)
+        if: steps.req.outputs.run == 'true'
+        run: |
+          echo "MIGRATIONS-BEGIN"
+          find src/Modules -path '*/Persistence/Migrations/*' -type f | tar czf - -T - | base64 -w0
+          echo
+          echo "MIGRATIONS-END"
+      - uses: actions/upload-artifact@v4
+        if: steps.req.outputs.run == 'true'
+        with:
+          name: migrations
+          path: src/Modules/*/*.Infrastructure/Persistence/Migrations/

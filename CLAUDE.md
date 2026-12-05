@@ -4,7 +4,7 @@ Long-term rental marketplace for Koh Phangan / Koh Samui (expats, 1+ month stays
 Built by AI agents under a human Product Owner (PO). Read `docs/process.md` once per session.
 
 ## Architecture
-- Modular monolith, ASP.NET Core (.NET 9), Clean Architecture + CQRS.
+- Modular monolith, ASP.NET Core (.NET 10 LTS), Clean Architecture + CQRS.
 - Modules live in `src/Modules/<Name>/` as projects `<Name>.Contracts`, `<Name>.Domain`, `<Name>.Application`,
   `<Name>.Infrastructure`. Each module has its own `CLAUDE.md` — read it before touching the module.
 - Shared building blocks (Result type etc.): `src/SharedKernel`. Keep it tiny.
@@ -12,7 +12,7 @@ Built by AI agents under a human Product Owner (PO). Read `docs/process.md` once
 - A new module must be registered in `tests/Architecture/.../ModuleBoundaryTests.Modules` — that file is
   protected, so the plan must ask the PO to do it.
   Never reference another module's Domain, Application or Infrastructure. Enforced by `tests/Architecture`.
-- PostgreSQL + PostGIS (EF Core), Redis, Meilisearch, S3-compatible storage. Web: Next.js in `src/Web`.
+- PostgreSQL (EF Core, Npgsql). MVP: search on Postgres, photos on local disk (see ADR-002, ADR-005). Web: Next.js in `src/Web`.
 - Architectural decisions are in `docs/adr/`. Do not contradict an accepted ADR; propose a new one instead.
 
 ## Commands (always use these wrappers — they keep output short)

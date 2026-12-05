@@ -1,7 +1,7 @@
 # Быстрый старт (для PO)
 
 ## Один раз
-1. Установить .NET 9 SDK, Docker, Python 3, `gh`, Claude Code. Желательно: `pip install diff-cover`, gitleaks.
+1. Установить .NET 10 SDK, Docker, Python 3, `gh`, Claude Code. Желательно: `pip install diff-cover`, gitleaks.
 2. `git init`, первый коммит, создать репозиторий на GitHub и запушить `main`.
 3. В `.github/CODEOWNERS` заменить `@YOUR_GITHUB_USERNAME` на свой логин.
 4. GitHub → Settings → Branches → защита `main`: только через PR; обязательные проверки

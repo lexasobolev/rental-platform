@@ -20,3 +20,8 @@ dotnet_diagnostic.CA1515.severity = none   # "make types internal": modules expo
 dotnet_diagnostic.CA1707.severity = none   # test names use underscores: Method_Condition_Result
 dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA2234.severity = none   # string URIs in HttpClient calls are fine in tests
+dotnet_diagnostic.CA1861.severity = none   # inline expected arrays keep assertions readable
+
+# EF Core migrations are generated code: analyzers do not apply.
+[**/Migrations/*.cs]
+generated_code = true

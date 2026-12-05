@@ -1,9 +1,10 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using RentalPlatform.Api.IntegrationTests.Infrastructure;
 
 namespace RentalPlatform.Api.IntegrationTests;
 
-public class HealthTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(ApiTestGroup.Name)]
+public class HealthTests(ApiFactory factory)
 {
     [Fact]
     public async Task Health_ReturnsOk()
@@ -11,6 +12,16 @@ public class HealthTests(WebApplicationFactory<Program> factory) : IClassFixture
         using var client = factory.CreateClient();
 
         var response = await client.GetAsync(new Uri("/health", UriKind.Relative));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_IsPublished()
+    {
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }

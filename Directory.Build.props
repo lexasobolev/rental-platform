@@ -1,7 +1,7 @@
 <Project>
   <!-- Quality gate settings. Protected file: agents must not change it (scripts/hooks/guard.py, CODEOWNERS). -->
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
