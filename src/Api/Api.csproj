@@ -5,6 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="../Modules/Identity/Identity.Infrastructure/Identity.Infrastructure.csproj" />
     <ProjectReference Include="../Modules/Listings/Listings.Infrastructure/Listings.Infrastructure.csproj" />
+    <ProjectReference Include="../Modules/Messaging/Messaging.Infrastructure/Messaging.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

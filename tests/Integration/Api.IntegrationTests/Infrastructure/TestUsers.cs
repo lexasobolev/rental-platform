@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace RentalPlatform.Api.IntegrationTests.Infrastructure;
 
-public sealed record TestUser(HttpClient Client, Guid Id, string Email, string Password);
+public sealed record TestUser(HttpClient Client, Guid Id, string Email, string Password, string AccessToken);
 
 public sealed record LoginResponse(string TokenType, string AccessToken, long ExpiresIn, string RefreshToken);
 
@@ -40,6 +40,6 @@ public static class TestUsers
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokens!.AccessToken);
 
         var me = await client.GetFromJsonAsync<MeResponse>("/api/me");
-        return new TestUser(client, me!.Id, email, Password);
+        return new TestUser(client, me!.Id, email, Password, tokens.AccessToken);
     }
 }

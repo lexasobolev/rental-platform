@@ -20,6 +20,24 @@ public sealed partial class TestEmailTransport : IEmailTransport
     public IReadOnlyList<EmailMessage> To(string email) =>
         _sent.Where(m => string.Equals(m.To, email, StringComparison.OrdinalIgnoreCase)).ToList();
 
+    /// <summary>Waits for a matching email; notifications are delivered by a background service.</summary>
+    public async Task<EmailMessage> WaitForAsync(string email, Func<EmailMessage, bool> predicate, TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
+        while (DateTime.UtcNow < deadline)
+        {
+            var match = To(email).FirstOrDefault(predicate);
+            if (match is not null)
+            {
+                return match;
+            }
+
+            await Task.Delay(50);
+        }
+
+        throw new TimeoutException($"No matching email to {email}.");
+    }
+
     /// <summary>Relative URL (path + query) of the first link in the latest email to <paramref name="email"/>.</summary>
     public Uri LatestLinkTo(string email)
     {
