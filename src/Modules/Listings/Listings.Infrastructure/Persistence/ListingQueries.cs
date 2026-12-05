@@ -9,8 +9,8 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
 {
     public async Task<IReadOnlyList<ListingCard>> MineAsync(Guid ownerId, CancellationToken cancellationToken)
     {
-        var rows = await Cards(db.Listings.AsNoTracking().Where(l => l.OwnerId == ownerId))
-            .OrderByDescending(r => r.UpdatedAt)
+        // Order before projecting: members of a constructor projection cannot be translated to SQL.
+        var rows = await Cards(db.Listings.AsNoTracking().Where(l => l.OwnerId == ownerId).OrderByDescending(l => l.UpdatedAt))
             .ToListAsync(cancellationToken);
         return rows.Select(r => r.ToCard()).ToList();
     }
