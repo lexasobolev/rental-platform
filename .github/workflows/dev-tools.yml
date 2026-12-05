@@ -1,0 +1,33 @@
+name: dev-tools
+# Helper for environments without NuGet access: generates EF Core migrations in CI.
+# Push a branch named tools/<anything> containing a file .github/migrations-request.txt with one line:
+#   <MigrationName> <Module> [<Module> ...]
+# Then download the 'migrations' artifact (gh run download) and commit it to the feature branch.
+# This workflow never commits by itself.
+on:
+  push:
+    branches: ["tools/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet tool restore
+      - name: Add migrations
+        run: |
+          read -r name modules < .github/migrations-request.txt
+          for m in $modules; do
+            dotnet ef migrations add "$name" \
+              --project "src/Modules/$m/$m.Infrastructure" --startup-project src/Api \
+              --context "${m}DbContext" --output-dir Persistence/Migrations
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrations
+          path: src/Modules/*/*.Infrastructure/Persistence/Migrations/

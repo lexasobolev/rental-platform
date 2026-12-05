@@ -25,10 +25,10 @@ PO: story + acceptance criteria
 - **Process & roles:** `docs/process.md`
 
 ## Stack
-.NET 9 · ASP.NET Core · EF Core + PostgreSQL/PostGIS · modular monolith (ADR-001) · Next.js · GitHub Actions
+.NET 10 · ASP.NET Core · EF Core + PostgreSQL/PostGIS · modular monolith (ADR-001) · Next.js · GitHub Actions
 
 ## Setup
-Requirements: .NET 9 SDK, Docker, Python 3.9+, git, `gh` CLI, Claude Code. Optional: `pip install diff-cover`, gitleaks.
+Requirements: .NET 10 SDK, Docker, Python 3.9+, git, `gh` CLI, Claude Code. Optional: `pip install diff-cover`, gitleaks.
 
 ```bash
 dotnet tool restore
