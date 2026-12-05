@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using RentalPlatform.SharedKernel;
 using Testcontainers.PostgreSql;
 
 namespace RentalPlatform.Api.IntegrationTests.Infrastructure;
@@ -24,6 +28,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         }
     }
 
+    /// <summary>Every email the API sent during the test run.</summary>
+    public TestEmailTransport Emails { get; } = new();
+
     public async Task InitializeAsync()
     {
         if (_container is not null)
@@ -47,6 +54,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("RateLimits:AuthPerMinute", "10000");
+        builder.UseSetting("RateLimits:WritesPerMinute", "10000");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailTransport>();
+            services.AddSingleton<IEmailTransport>(Emails);
+        });
     }
 }
 

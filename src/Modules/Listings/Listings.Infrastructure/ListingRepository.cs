@@ -4,7 +4,7 @@ using RentalPlatform.Listings.Domain;
 
 namespace RentalPlatform.Listings.Infrastructure;
 
-internal sealed class ListingRepository(ListingsDbContext db) : IListingRepository
+public sealed class ListingRepository(ListingsDbContext db) : IListingRepository
 {
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
         db.Listings.AnyAsync(x => x.Id == id, cancellationToken);

@@ -3,6 +3,7 @@
     <UserSecretsId>rental-platform-api</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Modules/Identity/Identity.Infrastructure/Identity.Infrastructure.csproj" />
     <ProjectReference Include="../Modules/Listings/Listings.Infrastructure/Listings.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>

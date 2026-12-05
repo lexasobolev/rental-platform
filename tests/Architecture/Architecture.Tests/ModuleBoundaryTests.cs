@@ -11,7 +11,7 @@ namespace RentalPlatform.Architecture.Tests;
 public class ModuleBoundaryTests
 {
     private const string Root = "RentalPlatform";
-    private static readonly string[] Modules = ["Listings"];
+    private static readonly string[] Modules = ["Identity", "Listings"];
     private static readonly string[] Layers = ["Contracts", "Domain", "Application", "Infrastructure"];
 
     private static List<Assembly> LoadedSolutionAssemblies()
