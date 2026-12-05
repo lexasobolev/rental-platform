@@ -1,10 +1,13 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using RentalPlatform.Api.Endpoints;
 using RentalPlatform.Api.Infrastructure;
 using RentalPlatform.Identity.Infrastructure;
 using RentalPlatform.Listings.Infrastructure;
+using RentalPlatform.Messaging.Application;
+using RentalPlatform.Messaging.Infrastructure;
 using RentalPlatform.SharedKernel;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -48,6 +51,27 @@ builder.Services.AddListingsModule(
     connectionString,
     configuration.GetSection("Listings").Get<ListingsModuleOptions>() ?? new ListingsModuleOptions());
 
+builder.Services.AddMessagingModule(
+    connectionString,
+    configuration.GetSection("Messaging").Get<MessagingModuleOptions>() ?? new MessagingModuleOptions());
+
+// Real-time: browsers cannot set headers on WebSocket requests, so the hub accepts the token in the query string.
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IRealtimePush, SignalRRealtimePush>();
+builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o => o.Events = new BearerTokenEvents
+{
+    OnMessageReceived = context =>
+    {
+        var token = context.Request.Query["access_token"];
+        if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments(ChatHub.Path))
+        {
+            context.Token = token;
+        }
+
+        return Task.CompletedTask;
+    },
+});
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -66,6 +90,8 @@ app.MapOpenApi();
 app.MapHealthChecks("/health");
 app.MapIdentityEndpoints();
 app.MapListingsEndpoints();
+app.MapMessagingEndpoints();
+app.MapHub<ChatHub>(ChatHub.Path);
 
 await app.RunAsync();
 
