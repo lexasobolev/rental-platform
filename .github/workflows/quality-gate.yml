@@ -72,12 +72,12 @@ jobs:
           dirs=(src/Modules/*/*.Infrastructure/Persistence/Migrations)
           if [ ${#dirs[@]} -eq 0 ]; then echo "No migrations yet"; exit 0; fi
           for d in "${dirs[@]}"; do
-            proj=$(dirname "$(dirname "$d")")
-            dotnet ef database update --project "$proj" --startup-project src/Api
+            proj=$(dirname "$(dirname "$d")"); module=$(basename "$(dirname "$proj")")
+            dotnet ef database update --project "$proj" --startup-project src/Api --context "${module}DbContext"
           done
           for d in "${dirs[@]}"; do
-            proj=$(dirname "$(dirname "$d")")
-            dotnet ef database update 0 --project "$proj" --startup-project src/Api
+            proj=$(dirname "$(dirname "$d")"); module=$(basename "$(dirname "$proj")")
+            dotnet ef database update 0 --project "$proj" --startup-project src/Api --context "${module}DbContext"
           done
 
   secrets:
