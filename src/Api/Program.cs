@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using RentalPlatform.Api.Endpoints;
 using RentalPlatform.Api.Infrastructure;
 using RentalPlatform.Identity.Infrastructure;
@@ -12,7 +15,13 @@ var connectionString = configuration.GetConnectionString("Default");
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
-builder.Services.AddAuthorization();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// The API authenticates with bearer tokens only; cookies are never accepted for protected endpoints,
+// which is why form uploads do not need antiforgery tokens.
+builder.Services.AddAuthorizationBuilder()
+    .SetDefaultPolicy(new AuthorizationPolicyBuilder(IdentityConstants.BearerScheme).RequireAuthenticatedUser().Build());
 builder.Services.AddPlatformRateLimiting(configuration.GetSection("RateLimits").Get<RateLimitOptions>() ?? new RateLimitOptions());
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:3000"])
@@ -35,7 +44,9 @@ else
 var identityOptions = new IdentityModuleOptions();
 configuration.GetSection("Identity").Bind(identityOptions);
 builder.Services.AddIdentityModule(connectionString, identityOptions);
-builder.Services.AddListingsModule(connectionString);
+builder.Services.AddListingsModule(
+    connectionString,
+    configuration.GetSection("Listings").Get<ListingsModuleOptions>() ?? new ListingsModuleOptions());
 
 var app = builder.Build();
 
@@ -54,6 +65,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 app.MapOpenApi();
 app.MapHealthChecks("/health");
 app.MapIdentityEndpoints();
+app.MapListingsEndpoints();
 
 await app.RunAsync();
 

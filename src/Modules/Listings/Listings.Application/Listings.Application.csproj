@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="../Listings.Domain/Listings.Domain.csproj" />
     <ProjectReference Include="../Listings.Contracts/Listings.Contracts.csproj" />
+    <ProjectReference Include="../../Identity/Identity.Contracts/Identity.Contracts.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,77 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using RentalPlatform.Api.Infrastructure;
+using RentalPlatform.Identity.Contracts;
+using RentalPlatform.Listings.Application;
+
+namespace RentalPlatform.Api.Endpoints;
+
+internal sealed record ReorderPhotosRequest(IReadOnlyList<Guid> PhotoIds);
+
+internal static class ListingsEndpoints
+{
+    public static void MapListingsEndpoints(this IEndpointRouteBuilder app)
+    {
+        var listings = app.MapGroup("/api/listings").WithTags("Listings");
+
+        listings.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, GetListingHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(id, user.ToViewer(), ct)).ToHttp());
+
+        listings.MapGet("/{id:guid}/photos/{photoId:guid}", async (
+            Guid id, Guid photoId, ClaimsPrincipal user, HttpContext http, GetPhotoHandler handler, CancellationToken ct) =>
+        {
+            var photo = await handler.HandleAsync(id, photoId, user.ToViewer(), ct);
+            if (!photo.IsSuccess)
+            {
+                return ResultHttp.Problem(photo.Error!);
+            }
+
+            // Photo files never change (a new upload gets a new id), so they can be cached for long.
+            http.Response.Headers.CacheControl = "public, max-age=604800, immutable";
+            return Results.Stream(photo.Value!.Content, photo.Value.ContentType);
+        });
+
+        var owner = listings.MapGroup("/").RequireAuthorization();
+
+        owner.MapGet("/mine", async (ClaimsPrincipal user, MyListingsHandler handler, CancellationToken ct) =>
+            TypedResults.Ok(await handler.HandleAsync(user.GetUserId(), ct)));
+
+        owner.MapPost("/", async (ClaimsPrincipal user, ListingInput input, CreateListingHandler handler, CancellationToken ct) =>
+                (await handler.HandleAsync(user.GetUserId(), input, ct))
+                    .ToHttp(id => TypedResults.Created($"/api/listings/{id}", new { id })))
+            .RequireRateLimiting(RateLimiting.WritesPolicy);
+
+        owner.MapPut("/{id:guid}", async (Guid id, ClaimsPrincipal user, ListingInput input, UpdateListingHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, input, ct)).ToHttp(_ => TypedResults.NoContent()));
+
+        owner.MapPost("/{id:guid}/{action:regex(^(publish|pause|resume|archive)$)}", async (
+                Guid id, string action, ClaimsPrincipal user, ChangeListingStatusHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, Enum.Parse<ListingAction>(action, ignoreCase: true), ct))
+                .ToHttp(status => TypedResults.Ok(new { status })));
+
+        // Multipart upload with bearer-token auth only (see default policy in Program), so antiforgery is not needed.
+        owner.MapPost("/{id:guid}/photos", async (
+                Guid id, IFormFile file, ClaimsPrincipal user, UploadPhotoHandler handler, CancellationToken ct) =>
+            {
+                await using var stream = file.OpenReadStream();
+                return (await handler.HandleAsync(user.GetUserId(), id, stream, file.Length, ct))
+                    .ToHttp(photo => TypedResults.Created(photo.Url, photo));
+            })
+            .DisableAntiforgery()
+            .RequireRateLimiting(RateLimiting.WritesPolicy);
+
+        owner.MapDelete("/{id:guid}/photos/{photoId:guid}", async (
+                Guid id, Guid photoId, ClaimsPrincipal user, DeletePhotoHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, photoId, ct)).ToHttp(_ => TypedResults.NoContent()));
+
+        owner.MapPut("/{id:guid}/photos/order", async (
+                Guid id, [FromBody] ReorderPhotosRequest request, ClaimsPrincipal user, ReorderPhotosHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, request.PhotoIds, ct)).ToHttp());
+    }
+
+    /// <summary>Visibility context for listing reads: anonymous, a signed-in user, or a moderator.</summary>
+    public static Viewer ToViewer(this ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true
+            ? new Viewer(user.GetUserId(), user.IsInRole(Roles.Moderator))
+            : Viewer.Anonymous;
+}
