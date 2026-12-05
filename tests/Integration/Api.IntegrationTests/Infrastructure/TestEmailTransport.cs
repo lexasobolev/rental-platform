@@ -23,7 +23,8 @@ public sealed partial class TestEmailTransport : IEmailTransport
     /// <summary>Relative URL (path + query) of the first link in the latest email to <paramref name="email"/>.</summary>
     public Uri LatestLinkTo(string email)
     {
-        var message = To(email).LastOrDefault() ?? throw new InvalidOperationException($"No email sent to {email}.");
+        var messages = To(email);
+        var message = messages.Count > 0 ? messages[^1] : throw new InvalidOperationException($"No email sent to {email}.");
         var href = Href().Match(message.HtmlBody).Groups[1].Value.Replace("&amp;", "&", StringComparison.Ordinal);
         var absolute = new Uri(href, UriKind.Absolute);
         return new Uri(absolute.PathAndQuery, UriKind.Relative);

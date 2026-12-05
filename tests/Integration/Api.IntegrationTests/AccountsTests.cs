@@ -5,7 +5,7 @@ using RentalPlatform.Api.IntegrationTests.Infrastructure;
 namespace RentalPlatform.Api.IntegrationTests;
 
 /// <summary>E2-1: registration, email confirmation, sign-in and lockout.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiTestGroup.Name)]
 public class AccountsTests(ApiFactory factory)
 {
     [Fact]
