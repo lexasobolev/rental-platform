@@ -57,7 +57,7 @@ public class MessagingTests(ApiFactory factory)
 
         var history = await tenant.Client.GetFromJsonAsync<Message[]>($"/api/conversations/{thread.Id}/messages");
         history!.Select(m => m.Text).ShouldBe(new[] { "Yes, it is.", "Hi! Is it available from January?" });
-        history[1].ReadAt.ShouldNotBeNull();
+        history![1].ReadAt.ShouldNotBeNull();
     }
 
     [Fact]
