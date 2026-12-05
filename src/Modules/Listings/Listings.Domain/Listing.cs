@@ -30,27 +30,27 @@ public sealed class Listing
     {
         if (ownerId == Guid.Empty)
         {
-            return Result.Failure<Listing>("Owner is required.");
+            return Result.Failure<Listing>(AppError.Validation("Owner is required."));
         }
 
         if (string.IsNullOrWhiteSpace(title) || title.Length > 120)
         {
-            return Result.Failure<Listing>("Title must be 1–120 characters.");
+            return Result.Failure<Listing>(AppError.Validation("Title must be 1–120 characters."));
         }
 
         if (priceMonthThb <= 0)
         {
-            return Result.Failure<Listing>("Monthly price must be positive.");
+            return Result.Failure<Listing>(AppError.Validation("Monthly price must be positive."));
         }
 
         if (depositThb < 0)
         {
-            return Result.Failure<Listing>("Deposit cannot be negative.");
+            return Result.Failure<Listing>(AppError.Validation("Deposit cannot be negative."));
         }
 
         if (minStayMonths is < 1 or > 24)
         {
-            return Result.Failure<Listing>("Minimum stay must be 1–24 months.");
+            return Result.Failure<Listing>(AppError.Validation("Minimum stay must be 1–24 months."));
         }
 
         return Result.Success(new Listing
