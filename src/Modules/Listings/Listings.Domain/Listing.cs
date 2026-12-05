@@ -2,66 +2,198 @@ using RentalPlatform.SharedKernel;
 
 namespace RentalPlatform.Listings.Domain;
 
-public enum ListingStatus
-{
-    Draft,
-    PendingReview,
-    Active,
-    Paused,
-    Archived,
-}
-
 /// <summary>A rental offer published by an owner. Prices are monthly, in Thai baht.</summary>
 public sealed class Listing
 {
-    public Guid Id { get; private set; }
-    public Guid OwnerId { get; private set; }
-    public string Title { get; private set; } = string.Empty;
-    public decimal PriceMonthThb { get; private set; }
-    public decimal DepositThb { get; private set; }
-    public int MinStayMonths { get; private set; }
-    public ListingStatus Status { get; private set; }
+    public const int MaxPhotos = 20;
+
+    private readonly List<Photo> _photos = [];
+    private readonly List<string> _fraudFlags = [];
 
     private Listing()
     {
     }
 
-    public static Result<Listing> CreateDraft(Guid ownerId, string title, decimal priceMonthThb, decimal depositThb, int minStayMonths)
+    public Guid Id { get; private set; }
+
+    public Guid OwnerId { get; private set; }
+
+    public ListingDetails Details { get; private set; } = null!;
+
+    public ListingStatus Status { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    public DateTimeOffset? PublishedAt { get; private set; }
+
+    /// <summary>Why a moderator hid the listing; shown to the owner.</summary>
+    public string? HiddenReason { get; private set; }
+
+    /// <summary>Automatic fraud signals found at publication (empty when none).</summary>
+    public IReadOnlyList<string> FraudFlags => _fraudFlags;
+
+    /// <summary>Photos in display order.</summary>
+    public IReadOnlyList<Photo> Photos => _photos.OrderBy(p => p.SortOrder).ToList();
+
+    public static Listing CreateDraft(Guid ownerId, ListingDetails details, DateTimeOffset now) => new()
     {
-        if (ownerId == Guid.Empty)
+        Id = Guid.NewGuid(),
+        OwnerId = ownerId,
+        Details = details,
+        Status = ListingStatus.Draft,
+        CreatedAt = now,
+        UpdatedAt = now,
+    };
+
+    public bool IsOwnedBy(Guid userId) => OwnerId == userId;
+
+    public Result<Unit> Update(ListingDetails details, DateTimeOffset now)
+    {
+        if (Status is ListingStatus.Archived or ListingStatus.Hidden)
         {
-            return Result.Failure<Listing>(AppError.Validation("Owner is required."));
+            return AppError.Conflict($"A {Status.ToString().ToLowerInvariant()} listing cannot be edited.");
         }
 
-        if (string.IsNullOrWhiteSpace(title) || title.Length > 120)
-        {
-            return Result.Failure<Listing>(AppError.Validation("Title must be 1–120 characters."));
-        }
-
-        if (priceMonthThb <= 0)
-        {
-            return Result.Failure<Listing>(AppError.Validation("Monthly price must be positive."));
-        }
-
-        if (depositThb < 0)
-        {
-            return Result.Failure<Listing>(AppError.Validation("Deposit cannot be negative."));
-        }
-
-        if (minStayMonths is < 1 or > 24)
-        {
-            return Result.Failure<Listing>(AppError.Validation("Minimum stay must be 1–24 months."));
-        }
-
-        return Result.Success(new Listing
-        {
-            Id = Guid.NewGuid(),
-            OwnerId = ownerId,
-            Title = title.Trim(),
-            PriceMonthThb = priceMonthThb,
-            DepositThb = depositThb,
-            MinStayMonths = minStayMonths,
-            Status = ListingStatus.Draft,
-        });
+        Details = details;
+        UpdatedAt = now;
+        return Result.Ok();
     }
+
+    /// <summary>
+    /// Makes a draft visible. When fraud rules raised any flags the listing waits for a moderator instead.
+    /// </summary>
+    public Result<Unit> Publish(IReadOnlyCollection<string> fraudFlags, DateTimeOffset now)
+    {
+        if (Status != ListingStatus.Draft)
+        {
+            return AppError.Conflict("Only a draft can be published.");
+        }
+
+        if (_photos.Count == 0)
+        {
+            return AppError.Validation("Add at least one photo before publishing.");
+        }
+
+        _fraudFlags.Clear();
+        _fraudFlags.AddRange(fraudFlags);
+        Status = fraudFlags.Count == 0 ? ListingStatus.Active : ListingStatus.PendingReview;
+        PublishedAt = now;
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    public Result<Unit> Pause(DateTimeOffset now) => Transition(ListingStatus.Active, ListingStatus.Paused, now);
+
+    public Result<Unit> Resume(DateTimeOffset now) => Transition(ListingStatus.Paused, ListingStatus.Active, now);
+
+    public Result<Unit> Archive(DateTimeOffset now)
+    {
+        if (Status is ListingStatus.Archived or ListingStatus.Hidden)
+        {
+            return AppError.Conflict($"A {Status.ToString().ToLowerInvariant()} listing cannot be archived.");
+        }
+
+        Status = ListingStatus.Archived;
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    /// <summary>Moderator action: removes the listing from search and tells the owner why.</summary>
+    public Result<Unit> Hide(string reason, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return AppError.Validation("A reason is required to hide a listing.");
+        }
+
+        if (Status is ListingStatus.Archived)
+        {
+            return AppError.Conflict("An archived listing cannot be hidden.");
+        }
+
+        Status = ListingStatus.Hidden;
+        HiddenReason = reason.Trim();
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    /// <summary>Moderator action: publishes a listing that waited for review or was hidden by mistake.</summary>
+    public Result<Unit> Approve(DateTimeOffset now)
+    {
+        if (Status is not (ListingStatus.PendingReview or ListingStatus.Hidden))
+        {
+            return AppError.Conflict("Only listings waiting for review or hidden can be approved.");
+        }
+
+        Status = ListingStatus.Active;
+        HiddenReason = null;
+        _fraudFlags.Clear();
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    public Result<Photo> AddPhoto(string storageKey, string contentType, long sizeBytes, string sha256, DateTimeOffset now)
+    {
+        if (Status is ListingStatus.Archived or ListingStatus.Hidden)
+        {
+            return AppError.Conflict("Photos cannot be added to this listing.");
+        }
+
+        if (_photos.Count >= MaxPhotos)
+        {
+            return AppError.Validation($"A listing can have at most {MaxPhotos} photos.");
+        }
+
+        var photo = new Photo(Guid.NewGuid(), Id, storageKey, contentType, sizeBytes, sha256, NextSortOrder());
+        _photos.Add(photo);
+        UpdatedAt = now;
+        return Result.Success(photo);
+    }
+
+    public Result<Photo> RemovePhoto(Guid photoId, DateTimeOffset now)
+    {
+        var photo = _photos.Find(p => p.Id == photoId);
+        if (photo is null)
+        {
+            return AppError.NotFound("Photo not found.");
+        }
+
+        _photos.Remove(photo);
+        UpdatedAt = now;
+        return Result.Success(photo);
+    }
+
+    /// <summary>Sets the display order; <paramref name="photoIds"/> must list every photo exactly once.</summary>
+    public Result<Unit> ReorderPhotos(IReadOnlyList<Guid> photoIds, DateTimeOffset now)
+    {
+        if (photoIds.Count != _photos.Count || photoIds.Distinct().Count() != photoIds.Count
+            || !photoIds.All(id => _photos.Exists(p => p.Id == id)))
+        {
+            return AppError.Validation("The new order must contain every photo of the listing exactly once.");
+        }
+
+        for (var i = 0; i < photoIds.Count; i++)
+        {
+            _photos.Find(p => p.Id == photoIds[i])!.SortOrder = i;
+        }
+
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    private Result<Unit> Transition(ListingStatus from, ListingStatus to, DateTimeOffset now)
+    {
+        if (Status != from)
+        {
+            return AppError.Conflict($"Only a {from.ToString().ToLowerInvariant()} listing can become {to.ToString().ToLowerInvariant()}.");
+        }
+
+        Status = to;
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    private int NextSortOrder() => _photos.Count == 0 ? 0 : _photos.Max(p => p.SortOrder) + 1;
 }

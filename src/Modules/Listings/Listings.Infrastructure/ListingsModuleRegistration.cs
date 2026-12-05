@@ -2,18 +2,51 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RentalPlatform.Listings.Application;
 using RentalPlatform.Listings.Contracts;
+using RentalPlatform.Listings.Infrastructure.Persistence;
+using RentalPlatform.SharedKernel;
 
 namespace RentalPlatform.Listings.Infrastructure;
 
+/// <summary>Settings bound from the "Listings" configuration section.</summary>
+public sealed class ListingsModuleOptions
+{
+    /// <summary>Folder for uploaded photos (local storage, ADR-005).</summary>
+    public string PhotoRoot { get; set; } = Path.Combine("data", "photos");
+}
+
+public sealed class ListingsModuleDatabase(ListingsDbContext db) : IModuleDatabase
+{
+    public string ModuleName => "Listings";
+
+    public Task MigrateAsync(CancellationToken cancellationToken) => db.Database.MigrateAsync(cancellationToken);
+}
+
 public static class ListingsModuleRegistration
 {
-    public static IServiceCollection AddListingsModule(this IServiceCollection services, string? connectionString)
+    public static IServiceCollection AddListingsModule(
+        this IServiceCollection services,
+        string? connectionString,
+        ListingsModuleOptions options)
     {
+        services.AddSingleton(options);
         services.AddDbContext<ListingsDbContext>(o =>
-            o.UseNpgsql(connectionString, x =>
-                x.MigrationsHistoryTable("__EFMigrationsHistory", "listings")));
+            o.UseNpgsql(connectionString, x => x.MigrationsHistoryTable("__EFMigrationsHistory", ListingsDbContext.Schema)));
+
         services.AddScoped<IListingRepository, ListingRepository>();
+        services.AddScoped<IListingQueries, ListingQueries>();
+        services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
         services.AddScoped<IListingsModule, ListingsModule>();
+        services.AddScoped<IModuleDatabase, ListingsModuleDatabase>();
+
+        services.AddScoped<CreateListingHandler>();
+        services.AddScoped<UpdateListingHandler>();
+        services.AddScoped<ChangeListingStatusHandler>();
+        services.AddScoped<UploadPhotoHandler>();
+        services.AddScoped<DeletePhotoHandler>();
+        services.AddScoped<ReorderPhotosHandler>();
+        services.AddScoped<GetPhotoHandler>();
+        services.AddScoped<GetListingHandler>();
+        services.AddScoped<MyListingsHandler>();
         return services;
     }
 }
