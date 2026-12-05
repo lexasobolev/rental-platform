@@ -1,5 +1,9 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using RentalPlatform.Identity.Contracts;
+using RentalPlatform.Identity.Infrastructure.Persistence;
 
 namespace RentalPlatform.Api.IntegrationTests.Infrastructure;
 
@@ -28,11 +32,30 @@ public static class TestUsers
     public static async Task<HttpResponseMessage> LoginAsync(HttpClient client, string email, string password) =>
         await client.PostAsJsonAsync("/api/auth/login", new { email, password });
 
+    /// <summary>A user with the Moderator role (granted directly, as configuration would on startup).</summary>
+    public static async Task<TestUser> CreateModeratorAsync(ApiFactory factory)
+    {
+        var email = NewEmail("moderator");
+        await RegisterAndConfirmAsync(factory, email);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+            var user = await users.FindByEmailAsync(email);
+            (await users.AddToRoleAsync(user!, Roles.Moderator)).Succeeded.ShouldBeTrue();
+        }
+
+        return await SignInAsync(factory, email);
+    }
+
     public static async Task<TestUser> CreateAsync(ApiFactory factory, string prefix = "user")
     {
         var email = NewEmail(prefix);
         await RegisterAndConfirmAsync(factory, email);
+        return await SignInAsync(factory, email);
+    }
 
+    private static async Task<TestUser> SignInAsync(ApiFactory factory, string email)
+    {
         var client = factory.CreateClient();
         var login = await LoginAsync(client, email, Password);
         login.EnsureSuccessStatusCode();

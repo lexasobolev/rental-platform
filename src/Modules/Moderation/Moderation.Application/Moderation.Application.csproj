@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Moderation.Domain/Moderation.Domain.csproj" />
+    <ProjectReference Include="../Moderation.Contracts/Moderation.Contracts.csproj" />
+    <ProjectReference Include="../../Listings/Listings.Contracts/Listings.Contracts.csproj" />
+    <ProjectReference Include="../../Messaging/Messaging.Contracts/Messaging.Contracts.csproj" />
+  </ItemGroup>
+</Project>

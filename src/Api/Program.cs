@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using RentalPlatform.Api.Endpoints;
 using RentalPlatform.Api.Infrastructure;
+using RentalPlatform.Identity.Contracts;
 using RentalPlatform.Identity.Infrastructure;
 using RentalPlatform.Listings.Infrastructure;
 using RentalPlatform.Messaging.Application;
 using RentalPlatform.Messaging.Infrastructure;
+using RentalPlatform.Moderation.Infrastructure;
 using RentalPlatform.SharedKernel;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,7 +26,10 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 // The API authenticates with bearer tokens only; cookies are never accepted for protected endpoints,
 // which is why form uploads do not need antiforgery tokens.
 builder.Services.AddAuthorizationBuilder()
-    .SetDefaultPolicy(new AuthorizationPolicyBuilder(IdentityConstants.BearerScheme).RequireAuthenticatedUser().Build());
+    .SetDefaultPolicy(new AuthorizationPolicyBuilder(IdentityConstants.BearerScheme).RequireAuthenticatedUser().Build())
+    .AddPolicy(ModerationEndpoints.ModeratorPolicy, p => p
+        .AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+        .RequireRole(Roles.Moderator));
 builder.Services.AddPlatformRateLimiting(configuration.GetSection("RateLimits").Get<RateLimitOptions>() ?? new RateLimitOptions());
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins(configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:3000"])
@@ -54,6 +59,8 @@ builder.Services.AddListingsModule(
 builder.Services.AddMessagingModule(
     connectionString,
     configuration.GetSection("Messaging").Get<MessagingModuleOptions>() ?? new MessagingModuleOptions());
+
+builder.Services.AddModerationModule(connectionString);
 
 // Real-time: browsers cannot set headers on WebSocket requests, so the hub accepts the token in the query string.
 builder.Services.AddSignalR();
@@ -91,6 +98,7 @@ app.MapHealthChecks("/health");
 app.MapIdentityEndpoints();
 app.MapListingsEndpoints();
 app.MapMessagingEndpoints();
+app.MapModerationEndpoints();
 app.MapHub<ChatHub>(ChatHub.Path);
 
 await app.RunAsync();
