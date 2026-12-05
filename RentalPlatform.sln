@@ -75,6 +75,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Moderation.Infrastructure",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Moderation.Tests", "tests\Unit\Moderation.Tests\Moderation.Tests.csproj", "{5672F152-9A8F-4F05-9C4D-12261A621C8E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SharedKernel.Tests", "tests\Unit\SharedKernel.Tests\SharedKernel.Tests.csproj", "{F61A6680-00FC-41A5-833F-76A0253EAD6A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -421,6 +423,18 @@ Global
 		{5672F152-9A8F-4F05-9C4D-12261A621C8E}.Release|x64.Build.0 = Release|Any CPU
 		{5672F152-9A8F-4F05-9C4D-12261A621C8E}.Release|x86.ActiveCfg = Release|Any CPU
 		{5672F152-9A8F-4F05-9C4D-12261A621C8E}.Release|x86.Build.0 = Release|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Debug|x64.Build.0 = Debug|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Debug|x86.Build.0 = Debug|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Release|x64.ActiveCfg = Release|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Release|x64.Build.0 = Release|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Release|x86.ActiveCfg = Release|Any CPU
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -451,5 +465,6 @@ Global
 		{78B4CE77-8BC2-400F-9944-82C246D1469E} = {CCE8970C-F19F-F7F5-0E2D-F3755490E052}
 		{C5BBE650-BEDD-44BF-A464-1BAF05C71DAD} = {CCE8970C-F19F-F7F5-0E2D-F3755490E052}
 		{5672F152-9A8F-4F05-9C4D-12261A621C8E} = {9D556B49-86D1-93A7-9596-FFAAB74EC556}
+		{F61A6680-00FC-41A5-833F-76A0253EAD6A} = {9D556B49-86D1-93A7-9596-FFAAB74EC556}
 	EndGlobalSection
 EndGlobal
