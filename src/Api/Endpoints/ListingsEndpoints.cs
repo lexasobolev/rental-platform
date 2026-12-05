@@ -14,6 +14,13 @@ internal static class ListingsEndpoints
     {
         var listings = app.MapGroup("/api/listings").WithTags("Listings");
 
+        // Public search: filters + paging; map pins for the visible area (client-side clustering).
+        listings.MapGet("/", async ([AsParameters] SearchParameters query, SearchListingsHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(query, ct)).ToHttp());
+
+        listings.MapGet("/map", async ([AsParameters] SearchParameters query, MapPinsHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(query, ct)).ToHttp());
+
         listings.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, GetListingHandler handler, CancellationToken ct) =>
             (await handler.HandleAsync(id, user.ToViewer(), ct)).ToHttp());
 
@@ -32,6 +39,17 @@ internal static class ListingsEndpoints
         });
 
         var owner = listings.MapGroup("/").RequireAuthorization();
+
+        var favorites = app.MapGroup("/api/favorites").WithTags("Favorites").RequireAuthorization();
+
+        favorites.MapGet("/", async (ClaimsPrincipal user, MyFavoritesHandler handler, CancellationToken ct) =>
+            TypedResults.Ok(await handler.HandleAsync(user.GetUserId(), ct)));
+
+        favorites.MapPut("/{id:guid}", async (Guid id, ClaimsPrincipal user, AddFavoriteHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, ct)).ToHttp(_ => TypedResults.NoContent()));
+
+        favorites.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, RemoveFavoriteHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, ct)).ToHttp(_ => TypedResults.NoContent()));
 
         owner.MapGet("/mine", async (ClaimsPrincipal user, MyListingsHandler handler, CancellationToken ct) =>
             TypedResults.Ok(await handler.HandleAsync(user.GetUserId(), ct)));
