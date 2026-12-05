@@ -52,6 +52,13 @@ jobs:
               --project "src/Modules/$m/$m.Infrastructure" --startup-project src/Api \
               --context "${m}DbContext" --output-dir Persistence/Migrations
           done
+      - name: Print migrations as base64 tarball (for clients that cannot download artifacts)
+        if: steps.req.outputs.run == 'true'
+        run: |
+          echo "MIGRATIONS-BEGIN"
+          find src/Modules -path '*/Persistence/Migrations/*' -type f | tar czf - -T - | base64 -w0
+          echo
+          echo "MIGRATIONS-END"
       - uses: actions/upload-artifact@v4
         if: steps.req.outputs.run == 'true'
         with:
