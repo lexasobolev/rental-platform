@@ -137,8 +137,8 @@ public class ListingsTests(ApiFactory factory)
         var mine = await owner.Client.GetFromJsonAsync<CardResponse[]>("/api/listings/mine");
 
         mine!.Select(c => c.Id).ShouldBe(new[] { active, draft }, ignoreOrder: true);
-        mine.Single(c => c.Id == active).CoverPhotoUrl.ShouldNotBeNull();
-        mine.Single(c => c.Id == draft).Status.ShouldBe("Draft");
+        mine!.Single(c => c.Id == active).CoverPhotoUrl.ShouldNotBeNull();
+        mine!.Single(c => c.Id == draft).Status.ShouldBe("Draft");
     }
 
     [Fact]
