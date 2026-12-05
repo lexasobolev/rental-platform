@@ -24,6 +24,24 @@ namespace RentalPlatform.Listings.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("RentalPlatform.Listings.Domain.Favorite", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "ListingId");
+
+                    b.HasIndex("ListingId");
+
+                    b.ToTable("favorites", "listings");
+                });
+
             modelBuilder.Entity("RentalPlatform.Listings.Domain.Listing", b =>
                 {
                     b.Property<Guid>("Id")
@@ -168,6 +186,15 @@ namespace RentalPlatform.Listings.Infrastructure.Persistence.Migrations
                     b.HasIndex("Sha256");
 
                     b.ToTable("photos", "listings");
+                });
+
+            modelBuilder.Entity("RentalPlatform.Listings.Domain.Favorite", b =>
+                {
+                    b.HasOne("RentalPlatform.Listings.Domain.Listing", null)
+                        .WithMany()
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RentalPlatform.Listings.Domain.Photo", b =>

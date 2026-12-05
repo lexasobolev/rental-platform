@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RentalPlatform.Listings.Application;
 using RentalPlatform.Listings.Domain;
+using RentalPlatform.SharedKernel;
 
 namespace RentalPlatform.Listings.Infrastructure.Persistence;
 
@@ -12,6 +13,92 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
         var rows = await Cards(db.Listings.AsNoTracking().Where(l => l.OwnerId == ownerId).OrderByDescending(l => l.UpdatedAt))
             .ToListAsync(cancellationToken);
         return rows.Select(r => r.ToCard()).ToList();
+    }
+
+    public async Task<Page<ListingCard>> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken)
+    {
+        var filtered = Filter(db.Listings.AsNoTracking(), criteria);
+        var total = await filtered.CountAsync(cancellationToken);
+
+        var ordered = criteria.Sort switch
+        {
+            SearchSort.PriceAsc => filtered.OrderBy(l => l.Details.PriceMonthThb).ThenBy(l => l.Id),
+            SearchSort.PriceDesc => filtered.OrderByDescending(l => l.Details.PriceMonthThb).ThenBy(l => l.Id),
+            _ => filtered.OrderByDescending(l => l.PublishedAt).ThenBy(l => l.Id),
+        };
+
+        var rows = await Cards(ordered.Skip((criteria.Page - 1) * criteria.PageSize).Take(criteria.PageSize))
+            .ToListAsync(cancellationToken);
+        return new Page<ListingCard>(rows.Select(r => r.ToCard()).ToList(), criteria.Page, criteria.PageSize, total);
+    }
+
+    public async Task<IReadOnlyList<MapPin>> MapPinsAsync(SearchCriteria criteria, int limit, CancellationToken cancellationToken) =>
+        await Filter(db.Listings.AsNoTracking(), criteria)
+            .OrderByDescending(l => l.PublishedAt)
+            .Take(limit)
+            .Select(l => new MapPin(l.Id, l.Details.Latitude, l.Details.Longitude, l.Details.PriceMonthThb))
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ListingCard>> FavoritesAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var saved = db.Favorites.Where(f => f.UserId == userId);
+        var listings = db.Listings.AsNoTracking()
+            .Where(l => l.Status == ListingStatus.Active)
+            .Join(saved, l => l.Id, f => f.ListingId, (l, f) => new { Listing = l, f.CreatedAt })
+            .OrderByDescending(x => x.CreatedAt)
+            .Select(x => x.Listing);
+        var rows = await Cards(listings).ToListAsync(cancellationToken);
+        return rows.Select(r => r.ToCard()).ToList();
+    }
+
+    /// <summary>Search filters. Uses the (Status, Island, PriceMonthThb) and (Latitude, Longitude) indexes.</summary>
+    internal static IQueryable<Listing> Filter(IQueryable<Listing> listings, SearchCriteria c)
+    {
+        var query = listings.Where(l => l.Status == ListingStatus.Active);
+        if (c.Island is { } island)
+        {
+            query = query.Where(l => l.Details.Island == island);
+        }
+
+        if (c.PropertyType is { } type)
+        {
+            query = query.Where(l => l.Details.PropertyType == type);
+        }
+
+        if (c.PriceMin is { } min)
+        {
+            query = query.Where(l => l.Details.PriceMonthThb >= min);
+        }
+
+        if (c.PriceMax is { } max)
+        {
+            query = query.Where(l => l.Details.PriceMonthThb <= max);
+        }
+
+        if (c.StayMonths is { } stay)
+        {
+            query = query.Where(l => l.Details.MinStayMonths <= stay);
+        }
+
+        if (c.BedroomsMin is { } bedrooms)
+        {
+            query = query.Where(l => l.Details.Bedrooms >= bedrooms);
+        }
+
+        if (c.RequiredAmenities != Amenities.None)
+        {
+            var required = c.RequiredAmenities;
+            query = query.Where(l => (l.Details.Amenities & required) == required);
+        }
+
+        if (c.Area is { } box)
+        {
+            query = query.Where(l =>
+                l.Details.Latitude >= box.MinLatitude && l.Details.Latitude <= box.MaxLatitude
+                && l.Details.Longitude >= box.MinLongitude && l.Details.Longitude <= box.MaxLongitude);
+        }
+
+        return query;
     }
 
     /// <summary>Projection shared by every list query; the cover photo is the first by sort order.</summary>

@@ -34,6 +34,7 @@ public static class ListingsModuleRegistration
 
         services.AddScoped<IListingRepository, ListingRepository>();
         services.AddScoped<IListingQueries, ListingQueries>();
+        services.AddScoped<IFavoriteRepository, FavoriteRepository>();
         services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
         services.AddScoped<IListingsModule, ListingsModule>();
         services.AddScoped<IModuleDatabase, ListingsModuleDatabase>();
@@ -47,6 +48,11 @@ public static class ListingsModuleRegistration
         services.AddScoped<GetPhotoHandler>();
         services.AddScoped<GetListingHandler>();
         services.AddScoped<MyListingsHandler>();
+        services.AddScoped<SearchListingsHandler>();
+        services.AddScoped<MapPinsHandler>();
+        services.AddScoped<AddFavoriteHandler>();
+        services.AddScoped<RemoveFavoriteHandler>();
+        services.AddScoped<MyFavoritesHandler>();
         return services;
     }
 }
