@@ -21,10 +21,13 @@ jobs:
         run: |
           read -r cmd pkgs < .github/dev-tools-request.txt
           [ "$cmd" = "versions" ] || exit 0
-          for p in $pkgs; do
+          # Each item: PackageId or PackageId@prefix (latest stable version starting with prefix, e.g. @10.0.)
+          for item in $pkgs; do
+            p="${item%%@*}"; prefix=""; [ "$item" != "$p" ] && prefix="${item#*@}"
             id=$(echo "$p" | tr '[:upper:]' '[:lower:]')
-            v=$(curl -s "https://api.nuget.org/v3-flatcontainer/$id/index.json" | jq -r '[.versions[] | select(test("-") | not)] | last')
-            echo "$p $v" | tee -a "$GITHUB_STEP_SUMMARY"
+            v=$(curl -s "https://api.nuget.org/v3-flatcontainer/$id/index.json" \
+              | jq -r --arg pre "$prefix" '[.versions[] | select(test("-") | not) | select(startswith($pre))] | last')
+            echo "$item $v" | tee -a "$GITHUB_STEP_SUMMARY"
           done
 
   migrations:
