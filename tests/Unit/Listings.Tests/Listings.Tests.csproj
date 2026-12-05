@@ -7,6 +7,6 @@
     <PackageReference Include="Shouldly" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../src/Modules/Listings/Listings.Domain/Listings.Domain.csproj" />
+    <ProjectReference Include="../../../src/Modules/Listings/Listings.Application/Listings.Application.csproj" />
   </ItemGroup>
 </Project>

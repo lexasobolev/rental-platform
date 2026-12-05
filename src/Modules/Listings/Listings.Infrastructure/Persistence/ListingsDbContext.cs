@@ -11,6 +11,8 @@ public sealed class ListingsDbContext(DbContextOptions<ListingsDbContext> option
 
     public DbSet<Photo> Photos => Set<Photo>();
 
+    public DbSet<Favorite> Favorites => Set<Favorite>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -59,6 +61,13 @@ public sealed class ListingsDbContext(DbContextOptions<ListingsDbContext> option
             b.Property(x => x.ContentType).HasMaxLength(50);
             b.Property(x => x.Sha256).HasMaxLength(64);
             b.HasIndex(x => x.Sha256);
+        });
+
+        modelBuilder.Entity<Favorite>(b =>
+        {
+            b.ToTable("favorites");
+            b.HasKey(x => new { x.UserId, x.ListingId });
+            b.HasOne<Listing>().WithMany().HasForeignKey(x => x.ListingId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

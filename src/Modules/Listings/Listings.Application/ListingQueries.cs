@@ -49,6 +49,12 @@ public sealed record ListingView(
 public interface IListingQueries
 {
     Task<IReadOnlyList<ListingCard>> MineAsync(Guid ownerId, CancellationToken cancellationToken);
+
+    Task<Page<ListingCard>> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MapPin>> MapPinsAsync(SearchCriteria criteria, int limit, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ListingCard>> FavoritesAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public sealed class GetListingHandler(IListingRepository repository, IUserDirectory users)
