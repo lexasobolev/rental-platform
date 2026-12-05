@@ -1,0 +1,11 @@
+{
+  "_comment": "Copy to .claude/settings.local.json (git-ignored) to export Claude Code telemetry to an OpenTelemetry collector. See docs/observability.md. Check the Claude Code 'Monitoring' docs for the current variable list.",
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
+    "OTEL_RESOURCE_ATTRIBUTES": "project=rental-platform"
+  }
+}

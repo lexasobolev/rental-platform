@@ -1,0 +1,33 @@
+name: agent-metrics
+# Weekly process report (from the committed ledger docs/agent-log/stories.jsonl) + mutation testing.
+on:
+  schedule: [{ cron: "0 2 * * 1" }]   # Monday 02:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/metrics_report.py --out report.md
+      - run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: agent-report, path: report.md }
+
+  mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet tool restore
+      - name: Stryker.NET on unit tests
+        run: |
+          shopt -s nullglob
+          for p in tests/Unit/*/*.csproj; do
+            echo "## $(basename "$p")" >> "$GITHUB_STEP_SUMMARY"
+            (cd "$(dirname "$p")" && dotnet stryker --reporter cleartext --reporter markdown) | grep -E "mutation score" >> "$GITHUB_STEP_SUMMARY" || true
+          done

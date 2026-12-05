@@ -1,0 +1,13 @@
+bin/
+obj/
+node_modules/
+.vs/
+.idea/
+*.user
+TestResults/
+coverage/
+StrykerOutput/
+.agent-log/
+.claude/settings.local.json
+.env
+.env.*

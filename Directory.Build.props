@@ -1,0 +1,15 @@
+<Project>
+  <!-- Quality gate settings. Protected file: agents must not change it (scripts/hooks/guard.py, CODEOWNERS). -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <RootNamespace>RentalPlatform.$(MSBuildProjectName)</RootNamespace>
+    <AssemblyName>RentalPlatform.$(MSBuildProjectName)</AssemblyName>
+  </PropertyGroup>
+</Project>

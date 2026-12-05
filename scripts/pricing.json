@@ -1,0 +1,15 @@
+{
+  "_comment": "USD per 1M tokens. Fill in from the current Anthropic pricing page; leave null to report tokens only. Keys are matched as substrings of the model id.",
+  "opus":   {"input": null, "output": null, "cache_read": null, "cache_write": null},
+  "sonnet": {"input": null, "output": null, "cache_read": null, "cache_write": null},
+  "haiku":  {"input": null, "output": null, "cache_read": null, "cache_write": null},
+  "agent_default_model": {
+    "architect": "opus",
+    "reviewer": "opus",
+    "security-auditor": "opus",
+    "test-engineer": "sonnet",
+    "feature-dev": "sonnet",
+    "docs-writer": "haiku",
+    "orchestrator": "opus"
+  }
+}

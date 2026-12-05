@@ -1,0 +1,110 @@
+name: quality-gate
+# Required status checks for main (Settings → Branches → Branch protection → Require status checks):
+#   build-test, secrets, pr-size, commit-trailers, migrations
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.head_ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet restore RentalPlatform.sln
+      - name: Format check
+        run: dotnet format RentalPlatform.sln --verify-no-changes --no-restore
+      - name: Build (warnings are errors)
+        run: dotnet build RentalPlatform.sln --no-restore -warnaserror -c Release
+      - name: Tests (unit, integration, architecture) with coverage
+        run: >
+          dotnet test RentalPlatform.sln --no-build -c Release
+          --collect:"XPlat Code Coverage" --results-directory ./coverage
+          --logger "trx;LogFileName=results.trx"
+      - name: Coverage of changed lines ≥ 80%
+        run: |
+          pip install --quiet diff-cover
+          COV=$(find ./coverage -name coverage.cobertura.xml | head -1)
+          diff-cover "$COV" --compare-branch=origin/main --fail-under=80 --markdown-report diff-cover.md
+          cat diff-cover.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Vulnerable packages
+        run: |
+          dotnet list RentalPlatform.sln package --vulnerable --include-transitive | tee vuln.txt
+          ! grep -q "has the following vulnerable packages" vuln.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-results, path: "coverage/**\n**/TestResults/*.trx" }
+
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: rental }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ConnectionStrings__Default: Host=localhost;Database=rental;Username=postgres;Password=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { global-json-file: global.json }
+      - run: dotnet tool restore
+      - name: Apply all migrations to an empty DB, then roll each module back to 0
+        run: |
+          shopt -s nullglob
+          dirs=(src/Modules/*/*.Infrastructure/Migrations)
+          if [ ${#dirs[@]} -eq 0 ]; then echo "No migrations yet"; exit 0; fi
+          for d in "${dirs[@]}"; do
+            proj=$(dirname "$d")
+            dotnet ef database update --project "$proj" --startup-project src/Api
+          done
+          for d in "${dirs[@]}"; do
+            proj=$(dirname "$d")
+            dotnet ef database update 0 --project "$proj" --startup-project src/Api
+          done
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+
+  pr-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: ./scripts/check-pr-size.sh
+
+  commit-trailers:
+    # Every commit must say which story and which agent (or "human") produced it: this is what
+    # links CI results, review scores and token usage in the agent metrics.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: |
+          bad=0
+          for c in $(git rev-list origin/main..HEAD --no-merges); do
+            msg=$(git log -1 --format=%B "$c")
+            if ! grep -qE '^Story: [A-Z]{1,4}[0-9]+-[0-9]+$' <<<"$msg" || ! grep -qE '^Agent: [a-z-]+$' <<<"$msg"; then
+              echo "::error::Commit $(git log -1 --format='%h %s' "$c") lacks 'Story:'/'Agent:' trailers"; bad=1
+            fi
+          done
+          exit $bad

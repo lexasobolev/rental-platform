@@ -1,0 +1,71 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./scripts/build.sh:*)",
+      "Bash(./scripts/test.sh:*)",
+      "Bash(./scripts/gate.sh:*)",
+      "Bash(./scripts/start-story.sh:*)",
+      "Bash(./scripts/record-iteration.sh:*)",
+      "Bash(python3 scripts/score.py:*)",
+      "Bash(python3 scripts/po-decision.py:*)",
+      "Bash(python3 scripts/metrics_report.py:*)",
+      "Bash(dotnet ef migrations add:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout -b feat/:*)",
+      "Bash(git push -u origin feat/:*)",
+      "Bash(gh pr create:*)"
+    ],
+    "deny": [
+      "Read(**/bin/**)",
+      "Read(**/obj/**)",
+      "Read(**/node_modules/**)",
+      "Read(**/*ModelSnapshot.cs)",
+      "Read(**/Migrations/*.Designer.cs)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/secrets/**)",
+      "Bash(git push origin main:*)",
+      "Bash(git push --force:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(rm -rf:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/hooks/guard.py\"" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/hooks/log_event.py\" tool" }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/hooks/log_event.py\" subagent_stop" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/hooks/log_event.py\" stop" }
+        ]
+      }
+    ]
+  }
+}

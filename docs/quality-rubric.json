@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "criteria": {
+    "acceptance":   {"weight": 30, "scored_by": "reviewer"},
+    "correctness":  {"weight": 20, "scored_by": "reviewer"},
+    "architecture": {"weight": 15, "scored_by": "reviewer"},
+    "tests":        {"weight": 15, "scored_by": "reviewer", "blend_with": "mutation_score"},
+    "readability":  {"weight": 10, "scored_by": "reviewer"},
+    "security":     {"weight": 10, "scored_by": "security-auditor"}
+  },
+  "thresholds": {
+    "ready_for_po": 85,
+    "return_to_dev": 70,
+    "max_iterations": 3
+  },
+  "calibration": {
+    "max_po_agent_gap": 15
+  }
+}

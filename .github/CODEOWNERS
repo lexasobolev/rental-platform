@@ -1,0 +1,10 @@
+# Harness files define how agent work is measured. Changes need the PO's review.
+# Enable "Require review from Code Owners" in branch protection for main.
+/.github/                   @lexasobolev
+/.claude/                   @lexasobolev
+/scripts/                   @lexasobolev
+/docs/quality-rubric.*      @lexasobolev
+/tests/Architecture/        @lexasobolev
+/Directory.Build.props      @lexasobolev
+/Directory.Packages.props   @lexasobolev
+/.editorconfig              @lexasobolev

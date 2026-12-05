@@ -1,0 +1,22 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml,props,csproj}]
+indent_size = 2
+
+[*.cs]
+# Pragmatic exceptions to latest-recommended (each one explained):
+dotnet_diagnostic.CA2007.severity = none   # ConfigureAwait: ASP.NET Core has no sync context
+dotnet_diagnostic.CA1848.severity = none   # LoggerMessage delegates: revisit when logging is hot
+dotnet_diagnostic.CA1515.severity = none   # "make types internal": modules expose public contracts
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none   # test names use underscores: Method_Condition_Result
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA2234.severity = none   # string URIs in HttpClient calls are fine in tests
