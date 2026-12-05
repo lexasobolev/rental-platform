@@ -66,7 +66,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
 /// <summary>All integration tests share one database to keep the suite fast; tests create their own data.</summary>
 [CollectionDefinition(Name)]
-public sealed class ApiCollection : ICollectionFixture<ApiFactory>
+public sealed class ApiTestGroup : ICollectionFixture<ApiFactory>
 {
     public const string Name = "api";
 }
