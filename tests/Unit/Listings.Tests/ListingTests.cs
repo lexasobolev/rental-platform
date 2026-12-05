@@ -27,7 +27,7 @@ public class ListingTests
         var result = Listing.CreateDraft(Owner, title, (decimal)price, (decimal)deposit, minStay);
 
         result.IsSuccess.ShouldBeFalse();
-        result.Error!.ShouldContain(errorFragment);
+        result.Error!.Message.ShouldContain(errorFragment);
     }
 
     [Fact]

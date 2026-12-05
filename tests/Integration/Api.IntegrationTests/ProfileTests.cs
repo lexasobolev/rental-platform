@@ -5,7 +5,7 @@ using RentalPlatform.Api.IntegrationTests.Infrastructure;
 namespace RentalPlatform.Api.IntegrationTests;
 
 /// <summary>E2-3: profile of the signed-in user; other users' data is not reachable.</summary>
-[Collection(ApiCollection.Name)]
+[Collection(ApiTestGroup.Name)]
 public class ProfileTests(ApiFactory factory)
 {
     private sealed record Profile(Guid Id, string Email, string DisplayName, string? Phone, string PreferredLanguage, bool IsModerator);

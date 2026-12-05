@@ -42,7 +42,7 @@ jobs:
           read -r cmd rest < .github/dev-tools-request.txt
           echo "run=$([ "$cmd" = "migrations" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - if: steps.req.outputs.run == 'true'
-        run: dotnet tool restore
+        run: dotnet tool restore && dotnet restore RentalPlatform.sln
       - name: Add migrations
         if: steps.req.outputs.run == 'true'
         run: |

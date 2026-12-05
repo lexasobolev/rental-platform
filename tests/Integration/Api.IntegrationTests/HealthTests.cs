@@ -3,7 +3,7 @@ using RentalPlatform.Api.IntegrationTests.Infrastructure;
 
 namespace RentalPlatform.Api.IntegrationTests;
 
-[Collection(ApiCollection.Name)]
+[Collection(ApiTestGroup.Name)]
 public class HealthTests(ApiFactory factory)
 {
     [Fact]
