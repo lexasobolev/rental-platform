@@ -171,14 +171,14 @@ public class SearchTests(ApiFactory factory)
             return;
         }
 
-        await db.Database.ExecuteSqlAsync($"""
+        await db.Database.ExecuteSqlAsync($$"""
             INSERT INTO listings.listings ("Id", "OwnerId", "Status", "FraudFlags", "Title", "Description", "PropertyType",
                 "PriceMonthThb", "DepositThb", "MinStayMonths", "Bedrooms", "Bathrooms", "Amenities", "Island",
                 "Latitude", "Longitude", "CreatedAt", "UpdatedAt", "PublishedAt")
-            SELECT gen_random_uuid(), gen_random_uuid(), 'Active', '{{}}', 'Seed listing ' || g, '', 'Apartment',
+            SELECT gen_random_uuid(), gen_random_uuid(), 'Active', '{}', 'Seed listing ' || g, '', 'Apartment',
                 10000 + (g % 50) * 1000, 0, 1, 7, 1, 1, 'KohSamui',
                 9.40 + (g % 100) * 0.002, 99.90 + (g / 100) * 0.002, now(), now(), now()
-            FROM generate_series(1, {count}) AS g
+            FROM generate_series(1, {{count}}) AS g
             """);
     }
 }
