@@ -63,6 +63,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Messaging.Infrastructure", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Messaging.Tests", "tests\Unit\Messaging.Tests\Messaging.Tests.csproj", "{3B5C1715-0C8A-4568-A63D-3695A99C0FDA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SharedKernel.Tests", "tests\Unit\SharedKernel.Tests\SharedKernel.Tests.csproj", "{19BCD940-F840-4567-B02D-1FE58B18E0B7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -349,6 +351,18 @@ Global
 		{3B5C1715-0C8A-4568-A63D-3695A99C0FDA}.Release|x64.Build.0 = Release|Any CPU
 		{3B5C1715-0C8A-4568-A63D-3695A99C0FDA}.Release|x86.ActiveCfg = Release|Any CPU
 		{3B5C1715-0C8A-4568-A63D-3695A99C0FDA}.Release|x86.Build.0 = Release|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Debug|x64.Build.0 = Debug|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Debug|x86.Build.0 = Debug|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Release|x64.ActiveCfg = Release|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Release|x64.Build.0 = Release|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Release|x86.ActiveCfg = Release|Any CPU
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -373,5 +387,6 @@ Global
 		{10AD94F2-C3A1-4778-86D1-7563E86CD231} = {79208B48-06FF-B3C3-856F-5465E09E5270}
 		{DCFFB971-60F0-455C-859D-06B925296927} = {AE120A0E-5815-2D46-946C-DA544028AD88}
 		{3B5C1715-0C8A-4568-A63D-3695A99C0FDA} = {9D556B49-86D1-93A7-9596-FFAAB74EC556}
+		{19BCD940-F840-4567-B02D-1FE58B18E0B7} = {9D556B49-86D1-93A7-9596-FFAAB74EC556}
 	EndGlobalSection
 EndGlobal
