@@ -25,15 +25,34 @@ PO: story + acceptance criteria
 - **Process & roles:** `docs/process.md`
 
 ## Stack
-.NET 10 · ASP.NET Core · EF Core + PostgreSQL/PostGIS · modular monolith (ADR-001) · Next.js · GitHub Actions
+.NET 10 LTS · ASP.NET Core (minimal APIs, Identity, SignalR) · EF Core + PostgreSQL · modular monolith (ADR-001) ·
+Next.js 16 + MapLibre · GitHub Actions
 
-## Setup
-Requirements: .NET 10 SDK, Docker, Python 3.9+, git, `gh` CLI, Claude Code. Optional: `pip install diff-cover`, gitleaks.
+Modules: **Identity** (accounts, profiles), **Listings** (listings, photos, search, favorites, fraud rules),
+**Messaging** (chat, viewings, notifications), **Moderation** (reports, moderator decisions).
+They talk only through `*.Contracts`; NetArchTest enforces it.
+
+## Run locally
+Requirements: .NET 10 SDK, Docker, Node 22.
+
+```bash
+docker compose up -d                                   # PostgreSQL on :5432
+dotnet user-secrets set ConnectionStrings:Default \
+  "Host=localhost;Database=rental;Username=postgres;Password=postgres" --project src/Api
+dotnet run --project src/Api                          # http://localhost:5000, Development, migrates on start
+npm --prefix src/Web ci && npm --prefix src/Web run dev      # http://localhost:3000
+```
+
+Without SMTP settings, emails (confirmation links) are written to the API log. Moderators: add their emails to
+`Identity:ModeratorEmails` and restart. API reference: `docs/api.md`.
+
+## Development harness
+Requirements: Python 3.9+, git, `gh` CLI, Claude Code. Optional: `pip install diff-cover`, gitleaks.
 
 ```bash
 dotnet tool restore
 ./scripts/gate.sh                       # must print GATE GREEN
-claude                                  # then: /story E1-1 skeleton-green
+claude                                  # then: /story <ID> <slug>
 ```
 
 GitHub: protect `main` (require PR, status checks `build-test`, `migrations`, `secrets`, `pr-size`,
