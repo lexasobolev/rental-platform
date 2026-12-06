@@ -39,7 +39,7 @@ Requirements: .NET 10 SDK, Docker, Node 22.
 docker compose up -d                                   # PostgreSQL on :5432
 dotnet user-secrets set ConnectionStrings:Default \
   "Host=localhost;Database=rental;Username=postgres;Password=postgres" --project src/Api
-dotnet run --project src/Api --urls http://localhost:5000   # migrates on start (Development)
+dotnet run --project src/Api                          # http://localhost:5000, Development, migrates on start
 npm --prefix src/Web ci && npm --prefix src/Web run dev      # http://localhost:3000
 ```
 
