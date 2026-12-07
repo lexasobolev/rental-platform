@@ -77,7 +77,8 @@ export function ListingForm({ initial, submitLabel, onSubmit }: Props) {
         e.preventDefault();
         setError(null);
         setSubmitted(true);
-        if (missing.length) return;
+        // The second check repeats part of `missing` so TypeScript narrows the empty-string cases away.
+        if (missing.length || form.propertyType === "" || form.priceMonthThb === "") return;
         setBusy(true);
         try {
           await onSubmit({
