@@ -76,6 +76,6 @@ public sealed class MessagingQueries(MessagingDbContext db) : IMessagingQueries,
         await db.Viewings.AsNoTracking()
             .Where(v => v.TenantId == userId || v.OwnerId == userId)
             .OrderBy(v => v.ProposedAt)
-            .Select(v => new ViewingDto(v.Id, v.ListingId, v.TenantId, v.OwnerId, v.ProposedAt, v.Note, v.Status, string.Empty))
+            .Select(v => new ViewingDto(v.Id, v.ListingId, v.TenantId, v.OwnerId, v.ProposedAt, v.Note, v.Status, string.Empty, string.Empty, null))
             .ToListAsync(cancellationToken);
 }

@@ -40,7 +40,8 @@ internal static class MessagingEndpoints
             .RequireRateLimiting(RateLimiting.WritesPolicy);
 
         viewings.MapPost("/{id:guid}/{decision:regex(^(confirm|decline|cancel)$)}", async (
-                Guid id, string decision, ClaimsPrincipal user, DecideViewingHandler handler, CancellationToken ct) =>
-            (await handler.HandleAsync(user.GetUserId(), id, Enum.Parse<ViewingDecision>(decision, ignoreCase: true), ct)).ToHttp());
+                Guid id, string decision, DecideViewingRequest? request, ClaimsPrincipal user, DecideViewingHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(
+                user.GetUserId(), id, Enum.Parse<ViewingDecision>(decision, ignoreCase: true), request?.Message, ct)).ToHttp());
     }
 }

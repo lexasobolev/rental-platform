@@ -80,10 +80,21 @@ public class MessagingDomainTests
         viewing.Confirm(Tenant, Now).IsSuccess.ShouldBeFalse();
         viewing.Confirm(Owner, Now).IsSuccess.ShouldBeTrue();
         viewing.Decline(Owner, Now).IsSuccess.ShouldBeFalse();
-        viewing.Cancel(Owner, Now).IsSuccess.ShouldBeFalse();
         viewing.Cancel(Tenant, Now).IsSuccess.ShouldBeTrue();
         viewing.Status.ShouldBe(ViewingStatus.Cancelled);
         viewing.Cancel(Tenant, Now).IsSuccess.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Owner_CanCallOff_OnlyAConfirmedViewing()
+    {
+        var viewing = Viewing.Request(Guid.NewGuid(), Tenant, Owner, Now.AddDays(1), null, Now).Value!;
+
+        viewing.Cancel(Owner, Now).IsSuccess.ShouldBeFalse();
+        viewing.Cancel(Guid.NewGuid(), Now).IsSuccess.ShouldBeFalse();
+        viewing.Confirm(Owner, Now).IsSuccess.ShouldBeTrue();
+        viewing.Cancel(Owner, Now).IsSuccess.ShouldBeTrue();
+        viewing.Status.ShouldBe(ViewingStatus.Cancelled);
     }
 
     [Fact]
