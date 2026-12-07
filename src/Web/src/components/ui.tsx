@@ -13,7 +13,8 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 
-export const inputClass = "rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-teal-600 focus:outline-none";
+export const inputClass =
+  "rounded border border-slate-300 px-2 py-1.5 text-sm focus:border-teal-600 focus:outline-none aria-[invalid=true]:border-red-500";
 export const buttonClass = "rounded bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50";
 export const secondaryButtonClass = "rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50 disabled:opacity-50";
 

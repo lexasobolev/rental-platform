@@ -25,6 +25,7 @@ export function ListingCardView({ listing, showStatus = false }: { listing: List
           {" · "}
           {listing.availableFrom ? `free ${formatDay(listing.availableFrom)}` : "free now"}
           {listing.petPolicy === "Allowed" && " · pets OK"}
+          {listing.petPolicy === "Ask" && " · pets: ask the owner"}
           {showStatus && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5">{label(listing.status)}</span>}
         </p>
       </div>

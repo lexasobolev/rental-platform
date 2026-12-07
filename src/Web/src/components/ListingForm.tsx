@@ -51,6 +51,15 @@ export function ListingForm({ initial, submitLabel, onSubmit }: Props) {
   const [focus, setFocus] = useState<MapFocus | null>(initial.latitude === 0 ? ISLAND_VIEW[initial.island] : null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // After the first submit the missing fields are listed together and recomputed as the user fills them in,
+  // so a message never outlives the problem it describes.
+  const [submitted, setSubmitted] = useState(false);
+  const missing = [
+    form.propertyType === "" && "choose the type of property",
+    form.priceMonthThb === "" && "enter the monthly price",
+    form.latitude === 0 && form.longitude === 0 && "set the location: click the map where the property is",
+  ].filter((m): m is string => Boolean(m));
+  const problems = submitted && missing.length ? `Please ${missing.join("; ")}.` : null;
   const set = (patch: Partial<ListingDraft>) => setForm((f) => ({ ...f, ...patch }));
   const onLocation = useCallback((lat: number, lon: number) => setForm((f) => ({ ...f, latitude: lat, longitude: lon })), []);
   const num = (v: string) => (v === "" ? "" : Number(v));
@@ -67,9 +76,8 @@ export function ListingForm({ initial, submitLabel, onSubmit }: Props) {
       onSubmit={async (e) => {
         e.preventDefault();
         setError(null);
-        if (form.propertyType === "") return setError("Please choose the type of property.");
-        if (form.priceMonthThb === "") return setError("Please enter the monthly price.");
-        if (form.latitude === 0 && form.longitude === 0) return setError("Please set the location: click the map where the property is.");
+        setSubmitted(true);
+        if (missing.length) return;
         setBusy(true);
         try {
           await onSubmit({
@@ -96,7 +104,11 @@ export function ListingForm({ initial, submitLabel, onSubmit }: Props) {
         </Field>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Type">
-            <select className={inputClass} value={form.propertyType} onChange={(e) => set({ propertyType: e.target.value as ListingDraft["propertyType"] })}>
+            <select
+              className={inputClass}
+              aria-invalid={submitted && form.propertyType === ""}
+              value={form.propertyType}
+              onChange={(e) => set({ propertyType: e.target.value as ListingDraft["propertyType"] })}>
               <option value="">Choose…</option>
               {PROPERTY_TYPES.map((t) => (
                 <option key={t}>{t}</option>
@@ -107,7 +119,13 @@ export function ListingForm({ initial, submitLabel, onSubmit }: Props) {
             <input className={inputClass} type="date" value={form.availableFrom ?? ""} onChange={(e) => set({ availableFrom: e.target.value || null })} />
           </Field>
           <Field label="Price per month, ฿">
-            <input className={inputClass} type="number" min={1000} placeholder="e.g. 30000" value={form.priceMonthThb} onChange={(e) => set({ priceMonthThb: num(e.target.value) })} />
+            <input
+              className={inputClass}
+              type="number"
+              min={1000}
+              placeholder="e.g. 30000"
+              aria-invalid={submitted && form.priceMonthThb === ""}
+              value={form.priceMonthThb} onChange={(e) => set({ priceMonthThb: num(e.target.value) })} />
           </Field>
           <Field label="Deposit, ฿">
             <input className={inputClass} type="number" min={0} placeholder="usually 1–2 months" value={form.depositThb} onChange={(e) => set({ depositThb: num(e.target.value) })} />
@@ -205,7 +223,7 @@ export function ListingForm({ initial, submitLabel, onSubmit }: Props) {
         </p>
         <LocationPicker lat={form.latitude} lon={form.longitude} focus={focus} onChange={onLocation} />
         <p className="text-xs text-slate-500">{form.latitude !== 0 ? "Location set ✓" : "Location not set yet"}</p>
-        <ErrorText error={error} />
+        <ErrorText error={problems ?? error} />
         <button className={buttonClass} disabled={busy}>
           {busy ? "Saving…" : submitLabel}
         </button>
