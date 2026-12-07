@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { buttonClass, ErrorText, inputClass, RequireSignIn } from "@/components/ui";
 import { api, getTokens, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { Message } from "@/lib/types";
+import { formatDateTime, type Message } from "@/lib/types";
 
 /** A conversation; new messages from the other side arrive live over SignalR. */
 export function Thread({ id }: { id: string }) {
@@ -58,7 +58,7 @@ export function Thread({ id }: { id: string }) {
             <p className={`inline-block max-w-[80%] whitespace-pre-line rounded px-3 py-2 text-sm ${m.senderId === user.id ? "bg-teal-700 text-white" : "bg-slate-100"}`}>
               {m.text}
             </p>
-            <p className="text-xs text-slate-400">{new Date(m.sentAt).toLocaleString()}</p>
+            <p className="text-xs text-slate-400">{formatDateTime(m.sentAt)}</p>
           </div>
         ))}
         <div ref={bottom} />

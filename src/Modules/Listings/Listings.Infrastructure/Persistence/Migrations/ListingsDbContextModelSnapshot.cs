@@ -61,6 +61,10 @@ namespace RentalPlatform.Listings.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("PreviousPriceMonthThb")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
                     b.Property<DateTimeOffset?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -84,6 +88,10 @@ namespace RentalPlatform.Listings.Infrastructure.Persistence.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("AreaM2");
 
+                            b1.Property<DateOnly?>("AvailableFrom")
+                                .HasColumnType("date")
+                                .HasColumnName("AvailableFrom");
+
                             b1.Property<int>("Bathrooms")
                                 .HasColumnType("integer")
                                 .HasColumnName("Bathrooms");
@@ -103,6 +111,23 @@ namespace RentalPlatform.Listings.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(4000)")
                                 .HasColumnName("Description");
 
+                            b1.Property<bool>("ElectricityIncluded")
+                                .HasColumnType("boolean")
+                                .HasColumnName("ElectricityIncluded");
+
+                            b1.Property<decimal?>("ElectricityRateThb")
+                                .HasPrecision(6, 2)
+                                .HasColumnType("numeric(6,2)")
+                                .HasColumnName("ElectricityRateThb");
+
+                            b1.Property<bool>("Furnished")
+                                .HasColumnType("boolean")
+                                .HasColumnName("Furnished");
+
+                            b1.Property<bool>("InternetIncluded")
+                                .HasColumnType("boolean")
+                                .HasColumnName("InternetIncluded");
+
                             b1.Property<string>("Island")
                                 .IsRequired()
                                 .HasMaxLength(20)
@@ -121,6 +146,12 @@ namespace RentalPlatform.Listings.Infrastructure.Persistence.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("MinStayMonths");
 
+                            b1.Property<string>("PetPolicy")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("PetPolicy");
+
                             b1.Property<decimal>("PriceMonthThb")
                                 .HasPrecision(12, 2)
                                 .HasColumnType("numeric(12,2)")
@@ -137,6 +168,10 @@ namespace RentalPlatform.Listings.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(120)
                                 .HasColumnType("character varying(120)")
                                 .HasColumnName("Title");
+
+                            b1.Property<bool>("WaterIncluded")
+                                .HasColumnType("boolean")
+                                .HasColumnName("WaterIncluded");
 
                             b1.Property<int?>("WifiSpeedMbps")
                                 .HasColumnType("integer")

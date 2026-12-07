@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatThb, label, type ListingCard } from "@/lib/types";
+import { formatDay, formatThb, label, type ListingCard } from "@/lib/types";
 
 export function ListingCardView({ listing, showStatus = false }: { listing: ListingCard; showStatus?: boolean }) {
   return (
@@ -16,9 +16,15 @@ export function ListingCardView({ listing, showStatus = false }: { listing: List
         <p className="text-slate-600">
           {label(listing.propertyType)} · {listing.bedrooms} bd · {label(listing.island)}
         </p>
-        <p className="font-semibold text-teal-800">{formatThb(listing.priceMonthThb)} / month</p>
+        <p className="font-semibold text-teal-800">
+          {formatThb(listing.priceMonthThb)} / month
+          {listing.previousPriceMonthThb && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs font-normal text-amber-900">price reduced</span>}
+        </p>
         <p className="text-xs text-slate-500">
           from {listing.minStayMonths} month{listing.minStayMonths > 1 ? "s" : ""}
+          {" · "}
+          {listing.availableFrom ? `free ${formatDay(listing.availableFrom)}` : "free now"}
+          {listing.petPolicy === "Allowed" && " · pets OK"}
           {showStatus && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5">{label(listing.status)}</span>}
         </p>
       </div>

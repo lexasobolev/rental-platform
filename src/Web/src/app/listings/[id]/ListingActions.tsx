@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { buttonClass, ErrorText, inputClass, secondaryButtonClass } from "@/components/ui";
-import { post, put } from "@/lib/api";
+import { api, del, post, put } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 type Panel = "message" | "viewing" | "report" | null;
@@ -17,14 +17,22 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
   const [note, setNote] = useState("");
   const [comment, setComment] = useState("");
   const [when, setWhen] = useState("");
-  const [reason, setReason] = useState("Scam");
+  const [reason, setReason] = useState("");
+  const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    api<{ id: string }[]>("/api/favorites")
+      .then((items) => setSaved(items.some((i) => i.id === listingId)))
+      .catch(() => undefined);
+  }, [user, listingId]);
 
   if (!user) {
     return (
       <p className="text-sm">
-        <a className="text-teal-700 underline" href="/login">
+        <a className="text-teal-700 underline" href={`/login?next=${encodeURIComponent(`/listings/${listingId}`)}`}>
           Sign in
         </a>{" "}
         to contact the owner, request a viewing or save this listing.
@@ -66,12 +74,20 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
         </button>
         <button
           className={secondaryButtonClass}
-          onClick={() => run(async () => {
-            await put(`/api/favorites/${listingId}`);
-            setNotice("Saved to your list.");
-          })}
+          aria-pressed={saved}
+          onClick={() =>
+            run(async () => {
+              if (saved) {
+                await del(`/api/favorites/${listingId}`);
+                setSaved(false);
+              } else {
+                await put(`/api/favorites/${listingId}`);
+                setSaved(true);
+              }
+            })
+          }
         >
-          Save
+          {saved ? "♥ Saved" : "♡ Save"}
         </button>
         <button className="text-sm text-slate-500 underline" onClick={() => open("report")}>
           Report
@@ -91,7 +107,7 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
             });
           }}
         >
-          <textarea className={`${inputClass} w-full`} rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Hi! Is it available from…" required />
+          <textarea className={`${inputClass} w-full`} rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Hi! Is it available from… Are pets OK? What do utilities cost?" required />
           <button className={buttonClass}>Send</button>
         </form>
       )}
@@ -126,8 +142,9 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
             });
           }}
         >
-          <select className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)}>
-            <option value="Scam">Scam</option>
+          <select className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} required aria-label="Reason">
+            <option value="">Choose a reason…</option>
+            <option value="Scam">Scam or fraud</option>
             <option value="WrongInformation">Wrong information</option>
             <option value="NotAvailable">Not available</option>
             <option value="Offensive">Offensive</option>

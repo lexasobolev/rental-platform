@@ -15,13 +15,17 @@ export default function NewListingPage() {
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-semibold">New listing</h1>
-      <p className="text-sm text-slate-600">It is saved as a draft. Add photos and publish on the next step.</p>
+      <ol className="flex flex-wrap gap-4 text-sm">
+        <li className="font-semibold text-teal-800">1. Details and location</li>
+        <li className="text-slate-500">2. Photos</li>
+        <li className="text-slate-500">3. Publish</li>
+      </ol>
       <ListingForm
         initial={emptyListing}
-        submitLabel="Save draft"
+        submitLabel="Continue to photos →"
         onSubmit={async (input) => {
           const created = await post<{ id: string }>("/api/listings", input);
-          router.push(`/my/listings/${created.id}/edit`);
+          router.push(`/my/listings/${created.id}/edit?step=photos`);
         }}
       />
     </div>
