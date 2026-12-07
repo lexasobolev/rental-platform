@@ -106,13 +106,16 @@ public sealed class ReorderPhotosHandler(IListingRepository repository, TimeProv
     }
 }
 
-/// <summary>Streams a photo if the caller may see the listing (active, or own, or moderator).</summary>
+/// <summary>
+/// Streams a photo. Image requests from browsers carry no bearer token, so photos are served for any existing
+/// listing: the URL holds two random GUIDs and works as a capability. Listing data itself stays private.
+/// </summary>
 public sealed class GetPhotoHandler(IListingRepository repository, IPhotoStorage storage)
 {
-    public async Task<Result<PhotoFile>> HandleAsync(Guid listingId, Guid photoId, Viewer viewer, CancellationToken cancellationToken)
+    public async Task<Result<PhotoFile>> HandleAsync(Guid listingId, Guid photoId, CancellationToken cancellationToken)
     {
         var listing = await repository.GetAsync(listingId, cancellationToken);
-        var photo = listing is not null && viewer.CanSee(listing) ? listing.Photos.FirstOrDefault(p => p.Id == photoId) : null;
+        var photo = listing?.Photos.FirstOrDefault(p => p.Id == photoId);
         if (photo is null)
         {
             return AppError.NotFound("Photo not found.");

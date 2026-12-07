@@ -25,9 +25,9 @@ internal static class ListingsEndpoints
             (await handler.HandleAsync(id, user.ToViewer(), ct)).ToHttp());
 
         listings.MapGet("/{id:guid}/photos/{photoId:guid}", async (
-            Guid id, Guid photoId, ClaimsPrincipal user, HttpContext http, GetPhotoHandler handler, CancellationToken ct) =>
+            Guid id, Guid photoId, HttpContext http, GetPhotoHandler handler, CancellationToken ct) =>
         {
-            var photo = await handler.HandleAsync(id, photoId, user.ToViewer(), ct);
+            var photo = await handler.HandleAsync(id, photoId, ct);
             if (!photo.IsSuccess)
             {
                 return ResultHttp.Problem(photo.Error!);

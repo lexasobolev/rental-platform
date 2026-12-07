@@ -14,6 +14,8 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>(null);
   const [text, setText] = useState("");
+  const [note, setNote] = useState("");
+  const [comment, setComment] = useState("");
   const [when, setWhen] = useState("");
   const [reason, setReason] = useState("Scam");
   const [notice, setNotice] = useState<string | null>(null);
@@ -37,6 +39,13 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
     );
   }
 
+  // Each form keeps its own text; switching forms clears old messages.
+  const open = (next: Panel) => {
+    setPanel(next);
+    setError(null);
+    setNotice(null);
+  };
+
   const run = async (action: () => Promise<void>) => {
     setError(null);
     try {
@@ -49,10 +58,10 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
   return (
     <div className="space-y-3 rounded border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap gap-2">
-        <button className={buttonClass} onClick={() => setPanel("message")}>
+        <button className={buttonClass} onClick={() => open("message")}>
           Message the owner
         </button>
-        <button className={secondaryButtonClass} onClick={() => setPanel("viewing")}>
+        <button className={secondaryButtonClass} onClick={() => open("viewing")}>
           Request a viewing
         </button>
         <button
@@ -64,7 +73,7 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
         >
           Save
         </button>
-        <button className="text-sm text-slate-500 underline" onClick={() => setPanel("report")}>
+        <button className="text-sm text-slate-500 underline" onClick={() => open("report")}>
           Report
         </button>
       </div>
@@ -93,14 +102,14 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
-              await post("/api/viewings", { listingId, proposedAt: new Date(when).toISOString(), note: text || null });
+              await post("/api/viewings", { listingId, proposedAt: new Date(when).toISOString(), note: note || null });
               setNotice("Viewing requested. The owner will confirm or decline it.");
               setPanel(null);
             });
           }}
         >
           <input type="datetime-local" className={inputClass} value={when} onChange={(e) => setWhen(e.target.value)} required />
-          <input className={inputClass} placeholder="Note (optional)" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
+          <input className={inputClass} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
           <button className={buttonClass}>Request</button>
         </form>
       )}
@@ -111,7 +120,7 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
-              await post(`/api/listings/${listingId}/reports`, { reason, comment: text || null });
+              await post(`/api/listings/${listingId}/reports`, { reason, comment: comment || null });
               setNotice("Thank you. A moderator will look at it.");
               setPanel(null);
             });
@@ -124,7 +133,7 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
             <option value="Offensive">Offensive</option>
             <option value="Other">Other</option>
           </select>
-          <input className={inputClass} placeholder="Details" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} />
+          <input className={inputClass} placeholder="Details" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} />
           <button className={buttonClass}>Send report</button>
         </form>
       )}

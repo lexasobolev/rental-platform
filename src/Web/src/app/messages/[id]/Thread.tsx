@@ -39,7 +39,10 @@ export function Thread({ id }: { id: string }) {
     };
   }, [user, id]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [messages]);
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect may only return a cleanup function.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   if (loading) return null;
   if (!user) return <RequireSignIn />;
