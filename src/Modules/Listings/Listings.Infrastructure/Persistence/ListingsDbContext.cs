@@ -45,7 +45,15 @@ public sealed class ListingsDbContext(DbContextOptions<ListingsDbContext> option
                 d.Property(p => p.Island).HasColumnName("Island").HasConversion<string>().HasMaxLength(20);
                 d.Property(p => p.Latitude).HasColumnName("Latitude");
                 d.Property(p => p.Longitude).HasColumnName("Longitude");
+                d.Property(p => p.PetPolicy).HasColumnName("PetPolicy").HasConversion<string>().HasMaxLength(20);
+                d.Property(p => p.Furnished).HasColumnName("Furnished");
+                d.Property(p => p.AvailableFrom).HasColumnName("AvailableFrom");
+                d.Property(p => p.ElectricityIncluded).HasColumnName("ElectricityIncluded");
+                d.Property(p => p.ElectricityRateThb).HasColumnName("ElectricityRateThb").HasPrecision(6, 2);
+                d.Property(p => p.WaterIncluded).HasColumnName("WaterIncluded");
+                d.Property(p => p.InternetIncluded).HasColumnName("InternetIncluded");
             });
+            b.Property(x => x.PreviousPriceMonthThb).HasPrecision(12, 2);
 
             b.HasMany(x => x.Photos).WithOne().HasForeignKey(p => p.ListingId).OnDelete(DeleteBehavior.Cascade);
             b.Navigation(x => x.Photos).HasField("_photos").UsePropertyAccessMode(PropertyAccessMode.Field);

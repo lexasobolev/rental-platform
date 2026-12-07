@@ -47,6 +47,7 @@ public class ProfileTests
     [Theory]
     [InlineData("anna@example.com", "anna")]
     [InlineData("no-at-sign", "no-at-sign")]
+    [InlineData("anna+rentals@example.com", "anna")]
     public void DefaultDisplayName_IsTheLocalPartOfTheEmail(string email, string expected)
     {
         Profile.DefaultDisplayName(email).ShouldBe(expected);

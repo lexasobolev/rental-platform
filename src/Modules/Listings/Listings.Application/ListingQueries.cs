@@ -17,9 +17,18 @@ public sealed record ListingCard(
     double Latitude,
     double Longitude,
     string? CoverPhotoUrl,
-    ListingStatus Status);
+    ListingStatus Status,
+    PetPolicy PetPolicy,
+    DateOnly? AvailableFrom,
+    decimal? PreviousPriceMonthThb);
 
-/// <summary>Full listing page. <see cref="HiddenReason"/> and <see cref="FraudFlags"/> are only filled for the owner and moderators.</summary>
+/// <summary>Public facts about the owner shown on the listing page.</summary>
+public sealed record OwnerCard(Guid Id, string Name, DateTimeOffset MemberSince, int ActiveListings);
+
+/// <summary>
+/// Full listing page. <see cref="HiddenReason"/> and <see cref="FraudFlags"/> are only filled for the owner and moderators.
+/// Others get coordinates rounded to about 100 m (<see cref="LocationIsApproximate"/>), so the exact house is not exposed.
+/// </summary>
 public sealed record ListingView(
     Guid Id,
     Guid OwnerId,
@@ -43,12 +52,24 @@ public sealed record ListingView(
     double Longitude,
     IReadOnlyList<PhotoDto> Photos,
     DateTimeOffset? PublishedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool LocationIsApproximate,
+    PetPolicy PetPolicy,
+    bool Furnished,
+    DateOnly? AvailableFrom,
+    bool ElectricityIncluded,
+    decimal? ElectricityRateThb,
+    bool WaterIncluded,
+    bool InternetIncluded,
+    decimal? PreviousPriceMonthThb,
+    OwnerCard Owner);
 
 /// <summary>Read side (projections straight from the database).</summary>
 public interface IListingQueries
 {
     Task<IReadOnlyList<ListingCard>> MineAsync(Guid ownerId, CancellationToken cancellationToken);
+
+    Task<int> ActiveCountAsync(Guid ownerId, CancellationToken cancellationToken);
 
     Task<Page<ListingCard>> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken);
 
@@ -57,7 +78,15 @@ public interface IListingQueries
     Task<IReadOnlyList<ListingCard>> FavoritesAsync(Guid userId, CancellationToken cancellationToken);
 }
 
-public sealed class GetListingHandler(IListingRepository repository, IUserDirectory users)
+/// <summary>Public precision of coordinates: 3 decimals ≈ 110 m.</summary>
+public static class ApproximateLocation
+{
+    public const int Decimals = 3;
+
+    public static double Round(double coordinate) => Math.Round(coordinate, Decimals);
+}
+
+public sealed class GetListingHandler(IListingRepository repository, IListingQueries queries, IUserDirectory users)
 {
     public async Task<Result<ListingView>> HandleAsync(Guid listingId, Viewer viewer, CancellationToken cancellationToken)
     {
@@ -70,10 +99,12 @@ public sealed class GetListingHandler(IListingRepository repository, IUserDirect
         var owner = await users.FindAsync(listing.OwnerId, cancellationToken);
         var privileged = viewer.IsModerator || (viewer.UserId is { } id && listing.IsOwnedBy(id));
         var d = listing.Details;
+        var activeListings = await queries.ActiveCountAsync(listing.OwnerId, cancellationToken);
+        var ownerName = owner?.DisplayName ?? "Owner";
         return Result.Success(new ListingView(
             listing.Id,
             listing.OwnerId,
-            owner?.DisplayName ?? "Owner",
+            ownerName,
             listing.Status,
             privileged ? listing.HiddenReason : null,
             privileged ? listing.FraudFlags : [],
@@ -89,11 +120,21 @@ public sealed class GetListingHandler(IListingRepository repository, IUserDirect
             AmenityList.FromFlags(d.Amenities),
             d.WifiSpeedMbps,
             d.Island,
-            d.Latitude,
-            d.Longitude,
+            privileged ? d.Latitude : ApproximateLocation.Round(d.Latitude),
+            privileged ? d.Longitude : ApproximateLocation.Round(d.Longitude),
             listing.Photos.Select(p => UploadPhotoHandler.ToDto(listing.Id, p)).ToList(),
             listing.PublishedAt,
-            listing.UpdatedAt));
+            listing.UpdatedAt,
+            !privileged,
+            d.PetPolicy,
+            d.Furnished,
+            d.AvailableFrom,
+            d.ElectricityIncluded,
+            d.ElectricityRateThb,
+            d.WaterIncluded,
+            d.InternetIncluded,
+            listing.PreviousPriceMonthThb,
+            new OwnerCard(listing.OwnerId, ownerName, owner?.CreatedAt ?? listing.CreatedAt, activeListings)));
     }
 }
 

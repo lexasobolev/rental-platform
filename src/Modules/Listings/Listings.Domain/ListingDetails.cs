@@ -46,6 +46,22 @@ public sealed record ListingDetails
 
     public double Longitude { get; private init; }
 
+    public PetPolicy PetPolicy { get; private init; } = PetPolicy.Ask;
+
+    public bool Furnished { get; private init; }
+
+    /// <summary>First day a tenant can move in; null means "available now".</summary>
+    public DateOnly? AvailableFrom { get; private init; }
+
+    public bool ElectricityIncluded { get; private init; }
+
+    /// <summary>Price per kWh when electricity is paid separately (null: not stated).</summary>
+    public decimal? ElectricityRateThb { get; private init; }
+
+    public bool WaterIncluded { get; private init; }
+
+    public bool InternetIncluded { get; private init; }
+
     /// <summary>Validates owner input. Coordinates must lie on the selected island.</summary>
     public static Result<ListingDetails> Create(
         string? title,
@@ -61,8 +77,10 @@ public sealed record ListingDetails
         int? wifiSpeedMbps,
         Island island,
         double latitude,
-        double longitude)
+        double longitude,
+        ListingTerms? terms = null)
     {
+        terms ??= ListingTerms.Default;
         var cleanTitle = title?.Trim() ?? string.Empty;
         var cleanDescription = description?.Trim() ?? string.Empty;
 
@@ -86,8 +104,14 @@ public sealed record ListingDetails
                 ? "Unknown amenity."
             : wifiSpeedMbps is not null && (!amenities.HasFlag(Amenities.Wifi) || wifiSpeedMbps is < 1 or > 10_000)
                 ? "Wi-Fi speed needs the Wi-Fi amenity and must be 1–10000 Mbps."
+            : latitude == 0 && longitude == 0
+                ? "Please set the location on the map."
             : !IslandBounds.Contains(island, latitude, longitude)
                 ? "The location must be on the selected island."
+            : !Enum.IsDefined(terms.PetPolicy)
+                ? "Unknown pet policy."
+            : terms.ElectricityRateThb is not null && (terms.ElectricityIncluded || terms.ElectricityRateThb is <= 0 or > 50)
+                ? "Electricity rate must be 0–50 THB per unit and only when electricity is not included."
             : null;
 
         if (error is not null)
@@ -111,6 +135,13 @@ public sealed record ListingDetails
             Island = island,
             Latitude = latitude,
             Longitude = longitude,
+            PetPolicy = terms.PetPolicy,
+            Furnished = terms.Furnished,
+            AvailableFrom = terms.AvailableFrom,
+            ElectricityIncluded = terms.ElectricityIncluded,
+            ElectricityRateThb = terms.ElectricityRateThb,
+            WaterIncluded = terms.WaterIncluded,
+            InternetIncluded = terms.InternetIncluded,
         });
     }
 

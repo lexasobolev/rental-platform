@@ -8,7 +8,8 @@ public sealed record UserInfo(
     string PreferredLanguage,
     bool EmailNotifications,
     bool LineNotifications,
-    string? LineUserId);
+    string? LineUserId,
+    DateTimeOffset CreatedAt);
 
 /// <summary>The only way other modules may read user data.</summary>
 public interface IUserDirectory

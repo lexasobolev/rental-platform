@@ -8,7 +8,7 @@ namespace RentalPlatform.Messaging.Application;
 public sealed record RequestViewingRequest(Guid ListingId, DateTimeOffset ProposedAt, string? Note);
 
 public sealed record ViewingDto(
-    Guid Id, Guid ListingId, Guid TenantId, Guid OwnerId, DateTimeOffset ProposedAt, string? Note, ViewingStatus Status);
+    Guid Id, Guid ListingId, Guid TenantId, Guid OwnerId, DateTimeOffset ProposedAt, string? Note, ViewingStatus Status, string ListingTitle = "");
 
 public enum ViewingDecision
 {
@@ -48,10 +48,11 @@ public sealed class RequestViewingHandler(
             $"A tenant would like to see the property on {viewing.Value!.ProposedAt:yyyy-MM-dd HH:mm} UTC.",
             "/viewings",
             ct);
-        return Result.Success(ToDto(viewing.Value!));
+        return Result.Success(ToDto(viewing.Value!, listing.Title));
     }
 
-    internal static ViewingDto ToDto(Viewing v) => new(v.Id, v.ListingId, v.TenantId, v.OwnerId, v.ProposedAt, v.Note, v.Status);
+    internal static ViewingDto ToDto(Viewing v, string listingTitle) =>
+        new(v.Id, v.ListingId, v.TenantId, v.OwnerId, v.ProposedAt, v.Note, v.Status, listingTitle);
 }
 
 public sealed class DecideViewingHandler(
@@ -89,11 +90,29 @@ public sealed class DecideViewingHandler(
             $"The viewing on {viewing.ProposedAt:yyyy-MM-dd HH:mm} UTC is now {viewing.Status.ToString().ToLowerInvariant()}.",
             "/viewings",
             ct);
-        return Result.Success(RequestViewingHandler.ToDto(viewing));
+        return Result.Success(RequestViewingHandler.ToDto(viewing, listing?.Title ?? "Removed listing"));
     }
 }
 
-public sealed class MyViewingsHandler(IViewingQueries queries)
+public sealed class MyViewingsHandler(IViewingQueries queries, IListingsModule listings)
 {
-    public Task<IReadOnlyList<ViewingDto>> HandleAsync(Guid userId, CancellationToken ct) => queries.MineAsync(userId, ct);
+    /// <summary>Own viewings with the listing title, so several requests can be told apart.</summary>
+    public async Task<IReadOnlyList<ViewingDto>> HandleAsync(Guid userId, CancellationToken ct)
+    {
+        var viewings = await queries.MineAsync(userId, ct);
+        var titles = new Dictionary<Guid, string>();
+        var result = new List<ViewingDto>(viewings.Count);
+        foreach (var v in viewings)
+        {
+            if (!titles.TryGetValue(v.ListingId, out var title))
+            {
+                title = (await listings.GetSummaryAsync(v.ListingId, ct))?.Title ?? "Removed listing";
+                titles[v.ListingId] = title;
+            }
+
+            result.Add(v with { ListingTitle = title });
+        }
+
+        return result;
+    }
 }

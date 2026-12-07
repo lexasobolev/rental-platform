@@ -23,7 +23,8 @@ public sealed class UserDirectory(IdentityDbContext db) : IUserDirectory
             user.PreferredLanguage,
             user.EmailNotifications,
             user.LineNotifications,
-            user.LineUserId);
+            user.LineUserId,
+            user.CreatedAt);
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(

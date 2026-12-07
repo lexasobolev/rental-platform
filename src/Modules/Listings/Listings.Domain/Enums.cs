@@ -46,3 +46,11 @@ public enum Amenities
     SeaView = 128,
     Workspace = 256,
 }
+
+/// <summary>Stated explicitly so tenants with pets do not have to guess from a missing amenity.</summary>
+public enum PetPolicy
+{
+    Ask,
+    Allowed,
+    NotAllowed,
+}
