@@ -67,6 +67,15 @@ public class SearchCriteriaTests
     }
 
     [Fact]
+    public void Parse_ReadsPetsAndMoveIn()
+    {
+        var c = SearchCriteria.Parse(new SearchParameters(Pets: true, MoveIn: new DateOnly(2027, 2, 1))).Value!;
+
+        c.PetsWelcome.ShouldBeTrue();
+        c.MoveIn.ShouldBe(new DateOnly(2027, 2, 1));
+    }
+
+    [Fact]
     public void AmenityList_RoundTrips()
     {
         var flags = AmenityList.ToFlags([Amenities.Pool, Amenities.Wifi]);

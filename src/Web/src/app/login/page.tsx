@@ -22,7 +22,9 @@ export default function LoginPage() {
         setError(null);
         try {
           await login(email, password);
-          router.push("/");
+          // Return to the page that sent the user here (only same-site paths).
+          const next = new URLSearchParams(window.location.search).get("next");
+          router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
         } catch (err) {
           const message = (err as Error).message;
           // Identity returns "NotAllowed" for unconfirmed emails and "LockedOut" after 5 failed attempts.
@@ -49,8 +51,13 @@ export default function LoginPage() {
       <button className={buttonClass} disabled={busy}>
         Sign in
       </button>
-      <p className="text-sm">
-        No account? <a className="text-teal-700 underline" href="/register">Register</a>
+      <p className="flex justify-between text-sm">
+        <span>
+          No account? <a className="text-teal-700 underline" href="/register">Register</a>
+        </span>
+        <a className="text-teal-700 underline" href="/forgot-password">
+          Forgot password?
+        </a>
       </p>
     </form>
   );

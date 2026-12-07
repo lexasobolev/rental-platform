@@ -32,12 +32,23 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
         return new Page<ListingCard>(rows.Select(r => r.ToCard()).ToList(), criteria.Page, criteria.PageSize, total);
     }
 
-    public async Task<IReadOnlyList<MapPin>> MapPinsAsync(SearchCriteria criteria, int limit, CancellationToken cancellationToken) =>
-        await Filter(db.Listings.AsNoTracking(), criteria)
+    /// <summary>Pins use approximate coordinates (see <see cref="ApproximateLocation"/>), like the public listing page.</summary>
+    public async Task<IReadOnlyList<MapPin>> MapPinsAsync(SearchCriteria criteria, int limit, CancellationToken cancellationToken)
+    {
+        var pins = await Filter(db.Listings.AsNoTracking(), criteria)
             .OrderByDescending(l => l.PublishedAt)
             .Take(limit)
             .Select(l => new MapPin(l.Id, l.Details.Latitude, l.Details.Longitude, l.Details.PriceMonthThb))
             .ToListAsync(cancellationToken);
+        return pins.Select(p => p with
+        {
+            Latitude = ApproximateLocation.Round(p.Latitude),
+            Longitude = ApproximateLocation.Round(p.Longitude),
+        }).ToList();
+    }
+
+    public Task<int> ActiveCountAsync(Guid ownerId, CancellationToken cancellationToken) =>
+        db.Listings.CountAsync(l => l.OwnerId == ownerId && l.Status == ListingStatus.Active, cancellationToken);
 
     public async Task<IReadOnlyList<ListingCard>> FavoritesAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -91,6 +102,16 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
             query = query.Where(l => (l.Details.Amenities & required) == required);
         }
 
+        if (c.PetsWelcome)
+        {
+            query = query.Where(l => l.Details.PetPolicy != PetPolicy.NotAllowed);
+        }
+
+        if (c.MoveIn is { } moveIn)
+        {
+            query = query.Where(l => l.Details.AvailableFrom == null || l.Details.AvailableFrom <= moveIn);
+        }
+
         if (c.Area is { } box)
         {
             query = query.Where(l =>
@@ -117,7 +138,10 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
             l.Photos.OrderBy(p => p.SortOrder).Select(p => (Guid?)p.Id).FirstOrDefault(),
             l.Status,
             l.UpdatedAt,
-            l.PublishedAt));
+            l.PublishedAt,
+            l.Details.PetPolicy,
+            l.Details.AvailableFrom,
+            l.PreviousPriceMonthThb));
 
     internal sealed record CardRow(
         Guid Id,
@@ -133,7 +157,10 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
         Guid? CoverPhotoId,
         ListingStatus Status,
         DateTimeOffset UpdatedAt,
-        DateTimeOffset? PublishedAt)
+        DateTimeOffset? PublishedAt,
+        PetPolicy PetPolicy,
+        DateOnly? AvailableFrom,
+        decimal? PreviousPriceMonthThb)
     {
         public ListingCard ToCard() => new(
             Id,
@@ -144,9 +171,12 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
             MinStayMonths,
             Bedrooms,
             AmenityList.FromFlags(Amenities),
-            Latitude,
-            Longitude,
+            ApproximateLocation.Round(Latitude),
+            ApproximateLocation.Round(Longitude),
             CoverPhotoId is { } photoId ? PhotoUrls.For(Id, photoId) : null,
-            Status);
+            Status,
+            PetPolicy,
+            AvailableFrom,
+            PreviousPriceMonthThb);
     }
 }

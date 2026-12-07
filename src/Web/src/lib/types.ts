@@ -6,18 +6,21 @@ export type Island = (typeof ISLANDS)[number];
 export const PROPERTY_TYPES = ["Room", "Studio", "Apartment", "House", "Villa", "Bungalow"] as const;
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 
+// Pets have their own explicit policy (PET_POLICIES); the old "PetsAllowed" amenity is not offered any more.
 export const AMENITIES = [
   "Wifi",
   "AirConditioning",
   "Pool",
-  "PetsAllowed",
   "Kitchen",
   "WashingMachine",
   "Parking",
   "SeaView",
   "Workspace",
 ] as const;
-export type Amenity = (typeof AMENITIES)[number];
+export type Amenity = (typeof AMENITIES)[number] | "PetsAllowed";
+
+export const PET_POLICIES = ["Ask", "Allowed", "NotAllowed"] as const;
+export type PetPolicy = (typeof PET_POLICIES)[number];
 
 export type ListingStatus = "Draft" | "PendingReview" | "Active" | "Paused" | "Archived" | "Hidden";
 
@@ -34,6 +37,9 @@ export interface ListingCard {
   longitude: number;
   coverPhotoUrl: string | null;
   status: ListingStatus;
+  petPolicy: PetPolicy;
+  availableFrom: string | null;
+  previousPriceMonthThb: number | null;
 }
 
 export interface Photo {
@@ -66,6 +72,16 @@ export interface ListingView {
   photos: Photo[];
   publishedAt: string | null;
   updatedAt: string;
+  locationIsApproximate: boolean;
+  petPolicy: PetPolicy;
+  furnished: boolean;
+  availableFrom: string | null;
+  electricityIncluded: boolean;
+  electricityRateThb: number | null;
+  waterIncluded: boolean;
+  internetIncluded: boolean;
+  previousPriceMonthThb: number | null;
+  owner: { id: string; name: string; memberSince: string; activeListings: number };
 }
 
 export interface ListingInput {
@@ -83,6 +99,13 @@ export interface ListingInput {
   island: Island;
   latitude: number;
   longitude: number;
+  petPolicy: PetPolicy;
+  furnished: boolean;
+  availableFrom: string | null;
+  electricityIncluded: boolean;
+  electricityRateThb: number | null;
+  waterIncluded: boolean;
+  internetIncluded: boolean;
 }
 
 export interface Page<T> {
@@ -141,6 +164,7 @@ export interface Viewing {
   proposedAt: string;
   note: string | null;
   status: "Pending" | "Confirmed" | "Declined" | "Cancelled";
+  listingTitle: string;
 }
 
 export interface Report {
@@ -164,9 +188,55 @@ export const LABELS: Record<string, string> = {
   WashingMachine: "Washing machine",
   SeaView: "Sea view",
   PendingReview: "Waiting for review",
+  Paused: "Rented / hidden",
   Wifi: "Wi-Fi",
+  Ask: "Ask the owner",
+  Allowed: "Pets welcome",
+  NotAllowed: "No pets",
 };
 
 export const label = (value: string) => LABELS[value] ?? value;
 
 export const formatThb = (value: number) => `฿${value.toLocaleString("en-US")}`;
+
+/** "1 listing", "2 listings". */
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** Unambiguous day-month-year dates (the audience is international). */
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+export const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** Dates without a time (yyyy-mm-dd from the API) must not shift with the viewer's time zone. */
+export const formatDay = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Areas tenants and owners know, to jump the map to the right place. */
+export const AREAS: Record<Island, { name: string; lat: number; lon: number }[]> = {
+  KohPhangan: [
+    { name: "Thong Sala", lat: 9.711, lon: 99.989 },
+    { name: "Srithanu", lat: 9.758, lon: 99.966 },
+    { name: "Haad Rin", lat: 9.676, lon: 100.061 },
+    { name: "Chaloklum", lat: 9.794, lon: 100.022 },
+    { name: "Thong Nai Pan", lat: 9.783, lon: 100.067 },
+  ],
+  KohSamui: [
+    { name: "Chaweng", lat: 9.53, lon: 100.061 },
+    { name: "Lamai", lat: 9.465, lon: 100.045 },
+    { name: "Bophut", lat: 9.556, lon: 100.027 },
+    { name: "Maenam", lat: 9.571, lon: 99.996 },
+  ],
+  KohTao: [
+    { name: "Mae Haad", lat: 10.09, lon: 99.828 },
+    { name: "Sairee", lat: 10.1, lon: 99.826 },
+    { name: "Chalok Baan Kao", lat: 10.066, lon: 99.833 },
+  ],
+};
+
+export const ISLAND_VIEW: Record<Island, { lat: number; lon: number; zoom: number }> = {
+  KohPhangan: { lat: 9.74, lon: 100.02, zoom: 11 },
+  KohSamui: { lat: 9.5, lon: 100.0, zoom: 10.5 },
+  KohTao: { lat: 10.095, lon: 99.835, zoom: 12.5 },
+};

@@ -18,7 +18,14 @@ public sealed record ListingInput(
     int? WifiSpeedMbps,
     Island Island,
     double Latitude,
-    double Longitude)
+    double Longitude,
+    PetPolicy PetPolicy = PetPolicy.Ask,
+    bool Furnished = false,
+    DateOnly? AvailableFrom = null,
+    bool ElectricityIncluded = false,
+    decimal? ElectricityRateThb = null,
+    bool WaterIncluded = false,
+    bool InternetIncluded = false)
 {
     public Result<ListingDetails> ToDetails() => ListingDetails.Create(
         Title,
@@ -34,7 +41,8 @@ public sealed record ListingInput(
         WifiSpeedMbps,
         Island,
         Latitude,
-        Longitude);
+        Longitude,
+        new ListingTerms(PetPolicy, Furnished, AvailableFrom, ElectricityIncluded, ElectricityRateThb, WaterIncluded, InternetIncluded));
 }
 
 /// <summary>Converts between the API's list of amenities and the stored bit flags.</summary>

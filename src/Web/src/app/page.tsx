@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ListingCardView } from "@/components/ListingCardView";
 import { ErrorText, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
-import { AMENITIES, ISLANDS, PROPERTY_TYPES, label, type ListingCard, type MapPin, type Page } from "@/lib/types";
+import { AMENITIES, ISLANDS, PROPERTY_TYPES, label, plural, type ListingCard, type MapPin, type Page } from "@/lib/types";
 
 // MapLibre needs the browser (window, WebGL).
 const SearchMap = dynamic(() => import("@/components/SearchMap").then((m) => m.SearchMap), { ssr: false });
@@ -20,6 +20,8 @@ interface Filters {
   bedroomsMin: string;
   amenities: string[];
   sort: string;
+  pets: boolean;
+  moveIn: string;
 }
 
 const emptyFilters: Filters = {
@@ -31,14 +33,30 @@ const emptyFilters: Filters = {
   bedroomsMin: "",
   amenities: [],
   sort: "newest",
+  pets: false,
+  moveIn: "",
 };
+
+const TEXT_KEYS = ["island", "type", "priceMin", "priceMax", "stayMonths", "bedroomsMin", "sort", "moveIn"] as const;
+
+/** Filters live in the address bar, so a search can be bookmarked, shared and restored with Back. */
+function filtersFromUrl(): Filters {
+  if (typeof window === "undefined") return emptyFilters;
+  const q = new URLSearchParams(window.location.search);
+  const f: Filters = { ...emptyFilters };
+  for (const key of TEXT_KEYS) f[key] = q.get(key) ?? emptyFilters[key];
+  f.amenities = (q.get("amenities") ?? "").split(",").filter(Boolean);
+  f.pets = q.get("pets") === "true";
+  return f;
+}
 
 function toQuery(filters: Filters, bbox: string | null, page: number) {
   const q = new URLSearchParams();
-  for (const key of ["island", "type", "priceMin", "priceMax", "stayMonths", "bedroomsMin", "sort"] as const) {
-    if (filters[key]) q.set(key, filters[key]);
+  for (const key of TEXT_KEYS) {
+    if (filters[key] && !(key === "sort" && filters[key] === "newest")) q.set(key, filters[key]);
   }
   if (filters.amenities.length) q.set("amenities", filters.amenities.join(","));
+  if (filters.pets) q.set("pets", "true");
   if (bbox) q.set("bbox", bbox);
   q.set("page", String(page));
   return q;
@@ -47,16 +65,29 @@ function toQuery(filters: Filters, bbox: string | null, page: number) {
 export default function SearchPage() {
   const router = useRouter();
   const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [ready, setReady] = useState(false);
   const [bbox, setBbox] = useState<string | null>(null);
-  const [followMap, setFollowMap] = useState(true);
+  const [followMap, setFollowMap] = useState(false);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Page<ListingCard> | null>(null);
   const [pins, setPins] = useState<MapPin[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  // Read filters from the address bar after hydration (the server render has no URL query).
   useEffect(() => {
+    queueMicrotask(() => {
+      setFilters(filtersFromUrl());
+      setReady(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     const area = followMap ? bbox : null;
     const query = toQuery(filters, area, page);
+    const shareable = toQuery(filters, null, 1);
+    shareable.delete("page");
+    window.history.replaceState(null, "", shareable.size ? `/?${shareable}` : "/");
     let cancelled = false;
     api<Page<ListingCard>>(`/api/listings?${query}`)
       .then((r) => {
@@ -76,7 +107,7 @@ export default function SearchPage() {
     return () => {
       cancelled = true;
     };
-  }, [filters, bbox, followMap, page]);
+  }, [filters, bbox, followMap, page, ready]);
 
   const update = (patch: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...patch }));
@@ -119,11 +150,20 @@ export default function SearchPage() {
           <input className={`${inputClass} w-full`} placeholder="Stay, months" inputMode="numeric" value={filters.stayMonths} onChange={(e) => update({ stayMonths: e.target.value })} />
           <input className={`${inputClass} w-full`} placeholder="Bedrooms ≥" inputMode="numeric" value={filters.bedroomsMin} onChange={(e) => update({ bedroomsMin: e.target.value })} />
         </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-slate-600">Move-in date</span>
+          <input type="date" className={inputClass} value={filters.moveIn} onChange={(e) => update({ moveIn: e.target.value })} />
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" aria-label="Pets welcome" checked={filters.pets} onChange={(e) => update({ pets: e.target.checked })} />
+          Coming with a pet
+        </label>
         <fieldset className="grid grid-cols-2 gap-1">
           {AMENITIES.map((a) => (
             <label key={a} className="flex items-center gap-1">
               <input
                 type="checkbox"
+                aria-label={label(a)}
                 checked={filters.amenities.includes(a)}
                 onChange={(e) =>
                   update({ amenities: e.target.checked ? [...filters.amenities, a] : filters.amenities.filter((x) => x !== a) })
@@ -139,8 +179,8 @@ export default function SearchPage() {
           <option value="price_desc">Price: high to low</option>
         </select>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={followMap} onChange={(e) => setFollowMap(e.target.checked)} />
-          Search in the map area
+          <input type="checkbox" aria-label="Only show listings in the map area" checked={followMap} onChange={(e) => { setFollowMap(e.target.checked); setPage(1); }} />
+          Only in the visible map area
         </label>
         <button className="text-teal-700 underline" onClick={() => update(emptyFilters)}>
           Reset filters
@@ -149,7 +189,13 @@ export default function SearchPage() {
 
       <section className="space-y-2">
         <ErrorText error={error} />
-        <p className="text-sm text-slate-600">{result ? `${result.totalCount} listings` : "Loading…"}</p>
+        <p className="text-sm text-slate-600">{result ? plural(result.totalCount, "listing") : "Loading…"}</p>
+        {result?.totalCount === 0 && (
+          <p className="rounded bg-slate-100 p-3 text-sm">
+            Nothing matches.{" "}
+            {followMap ? "You are searching only in the visible map area — zoom out or untick “Only in the visible map area”." : "Try removing a filter."}
+          </p>
+        )}
         {result?.items.map((l) => <ListingCardView key={l.id} listing={l} />)}
         {pages > 1 && (
           <div className="flex items-center gap-2 text-sm">

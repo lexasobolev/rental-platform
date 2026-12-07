@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { RequireSignIn } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { Conversation } from "@/lib/types";
+import { formatDateTime, type Conversation } from "@/lib/types";
 
 export default function InboxPage() {
   const { user, loading } = useAuth();
@@ -30,7 +30,7 @@ export default function InboxPage() {
             {c.unreadCount > 0 && <span className="rounded-full bg-teal-700 px-2 text-xs text-white">{c.unreadCount}</span>}
           </div>
           <p className="truncate text-slate-600">{c.lastMessage}</p>
-          <p className="text-xs text-slate-400">{c.iAmOwner ? "You are the owner" : "You asked"} · {new Date(c.lastMessageAt).toLocaleString()}</p>
+          <p className="text-xs text-slate-400">{c.iAmOwner ? "About your listing" : "Your enquiry"} · {formatDateTime(c.lastMessageAt)}</p>
         </a>
       ))}
     </div>

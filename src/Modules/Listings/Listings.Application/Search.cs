@@ -26,7 +26,9 @@ public sealed record SearchParameters(
     string? Bbox = null,
     string? Sort = null,
     int? Page = null,
-    int? PageSize = null);
+    int? PageSize = null,
+    bool? Pets = null,
+    DateOnly? MoveIn = null);
 
 /// <summary>Validated search filters. Only active listings are ever searched.</summary>
 public sealed record SearchCriteria(
@@ -40,7 +42,9 @@ public sealed record SearchCriteria(
     BoundingBox? Area,
     SearchSort Sort,
     int Page,
-    int PageSize)
+    int PageSize,
+    bool PetsWelcome = false,
+    DateOnly? MoveIn = null)
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 50;
@@ -116,7 +120,7 @@ public sealed record SearchCriteria(
         }
 
         return Result.Success(new SearchCriteria(
-            island, type, p.PriceMin, p.PriceMax, p.StayMonths, p.BedroomsMin, amenities, area, sort, page, pageSize));
+            island, type, p.PriceMin, p.PriceMax, p.StayMonths, p.BedroomsMin, amenities, area, sort, page, pageSize, p.Pets == true, p.MoveIn));
     }
 
     private static BoundingBox? ParseBox(string value)

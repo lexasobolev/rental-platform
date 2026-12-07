@@ -59,11 +59,16 @@ public sealed partial record Profile(
         return Result.Success(new Profile(name, normalizedPhone, language, emailNotifications, lineNotifications, line));
     }
 
-    /// <summary>Display name for accounts that have not set one yet: the part of the email before '@'.</summary>
+    /// <summary>
+    /// Display name for accounts that have not set one yet: the part of the email before '@' (and before any
+    /// "+tag", which people use for private filtering and should not be shown to others).
+    /// </summary>
     public static string DefaultDisplayName(string email)
     {
         var at = email.IndexOf('@', StringComparison.Ordinal);
         var local = at > 0 ? email[..at] : email;
+        var plus = local.IndexOf('+', StringComparison.Ordinal);
+        local = plus > 0 ? local[..plus] : local;
         return local.Length > DisplayNameMaxLength ? local[..DisplayNameMaxLength] : local;
     }
 

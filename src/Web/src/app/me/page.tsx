@@ -50,7 +50,7 @@ export default function ProfilePage() {
       <h1 className="text-xl font-semibold">Your profile</h1>
       <p className="text-sm text-slate-600">{user.email}</p>
       <ErrorText error={error} />
-      <Field label="Display name">
+      <Field label="Display name (shown to owners and tenants)">
         <input className={inputClass} value={form.displayName} onChange={(e) => set({ displayName: e.target.value })} />
       </Field>
       <Field label="Phone (international format, private)">
@@ -64,15 +64,15 @@ export default function ProfilePage() {
         </select>
       </Field>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={form.emailNotifications} onChange={(e) => set({ emailNotifications: e.target.checked })} />
+        <input type="checkbox" aria-label="Email notifications" checked={form.emailNotifications} onChange={(e) => set({ emailNotifications: e.target.checked })} />
         Email notifications
       </label>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={form.lineNotifications} onChange={(e) => set({ lineNotifications: e.target.checked })} />
+        <input type="checkbox" aria-label="LINE notifications" checked={form.lineNotifications} onChange={(e) => set({ lineNotifications: e.target.checked })} />
         LINE notifications
       </label>
       {form.lineNotifications && (
-        <Field label="LINE user id">
+        <Field label="LINE user id (from the LINE app: Settings → Profile → ID)">
           <input className={inputClass} value={form.lineUserId ?? ""} onChange={(e) => set({ lineUserId: e.target.value })} />
         </Field>
       )}

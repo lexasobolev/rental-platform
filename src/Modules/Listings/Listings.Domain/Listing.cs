@@ -28,6 +28,9 @@ public sealed class Listing
 
     public DateTimeOffset? PublishedAt { get; private set; }
 
+    /// <summary>Price before the latest reduction of a published listing; shown as "price reduced".</summary>
+    public decimal? PreviousPriceMonthThb { get; private set; }
+
     /// <summary>Why a moderator hid the listing; shown to the owner.</summary>
     public string? HiddenReason { get; private set; }
 
@@ -54,6 +57,12 @@ public sealed class Listing
         if (Status is ListingStatus.Archived or ListingStatus.Hidden)
         {
             return AppError.Conflict($"A {Status.ToString().ToLowerInvariant()} listing cannot be edited.");
+        }
+
+        if (PublishedAt is not null)
+        {
+            var before = PreviousPriceMonthThb ?? Details.PriceMonthThb;
+            PreviousPriceMonthThb = details.PriceMonthThb < before ? before : null;
         }
 
         Details = details;

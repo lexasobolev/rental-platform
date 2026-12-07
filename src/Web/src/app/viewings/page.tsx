@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorText, RequireSignIn, secondaryButtonClass } from "@/components/ui";
 import { api, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { Viewing } from "@/lib/types";
+import { formatDateTime, type Viewing } from "@/lib/types";
 
 export default function ViewingsPage() {
   const { user, loading } = useAuth();
@@ -39,10 +39,11 @@ export default function ViewingsPage() {
         return (
           <div key={v.id} className="flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-white p-3 text-sm">
             <a className="font-medium text-teal-700 underline" href={`/listings/${v.listingId}`}>
-              {new Date(v.proposedAt).toLocaleString()}
+              {v.listingTitle}
             </a>
+            <span>{formatDateTime(v.proposedAt)}</span>
             <span className="rounded bg-slate-100 px-2">{v.status}</span>
-            <span className="text-slate-500">{iAmOwner ? "Request for your listing" : "Your request"}</span>
+            <span className="text-slate-500">{iAmOwner ? "A tenant wants to visit your place" : "Your viewing request"}</span>
             {v.note && <span className="text-slate-600">“{v.note}”</span>}
             <span className="ml-auto flex gap-2">
               {iAmOwner && v.status === "Pending" && (
@@ -56,7 +57,7 @@ export default function ViewingsPage() {
                 </>
               )}
               {!iAmOwner && (v.status === "Pending" || v.status === "Confirmed") && (
-                <button className={secondaryButtonClass} onClick={() => decide(v.id, "cancel")}>
+                <button className={secondaryButtonClass} onClick={() => window.confirm("Cancel this viewing?") && decide(v.id, "cancel")}>
                   Cancel
                 </button>
               )}

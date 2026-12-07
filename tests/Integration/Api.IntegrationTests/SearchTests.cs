@@ -117,7 +117,7 @@ public class SearchTests(ApiFactory factory)
 
         var pin = pins!.Single();
         pin.Id.ShouldBe(id);
-        pin.Latitude.ShouldBe(area.Lat, 1e-9);
+        pin.Latitude.ShouldBe(area.Lat, 0.001); // public pins are approximate (~100 m)
         pin.PriceMonthThb.ShouldBe(30_000m);
         (await anonymous.GetAsync(new Uri("/api/listings/map", UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }

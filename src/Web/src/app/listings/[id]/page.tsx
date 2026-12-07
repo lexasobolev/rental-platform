@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { fetchPublicListing } from "@/lib/server-api";
-import { formatThb, label, type ListingView } from "@/lib/types";
+import { Gallery } from "@/components/Gallery";
+import { MiniMapLoader } from "./MiniMapLoader";
+import { formatDate, formatDay, formatThb, label, plural, type ListingView } from "@/lib/types";
 import { ListingActions } from "./ListingActions";
 import { OwnerView } from "./OwnerView";
 
@@ -45,61 +47,72 @@ async function ListingContent({ params }: Props) {
 }
 
 function ListingBody({ listing }: { listing: ListingView }) {
+  const utilities = [
+    listing.electricityIncluded ? "electricity" : null,
+    listing.waterIncluded ? "water" : null,
+    listing.internetIncluded ? "internet" : null,
+  ].filter(Boolean);
+  const facts: [string, string][] = [
+    ["Available", listing.availableFrom ? `from ${formatDay(listing.availableFrom)}` : "now"],
+    ["Minimum stay", plural(listing.minStayMonths, "month")],
+    ["Deposit", formatThb(listing.depositThb)],
+    ["Rooms", `${listing.bedrooms} bd / ${listing.bathrooms} ba${listing.areaM2 ? ` · ${listing.areaM2} m²` : ""}`],
+    ["Pets", label(listing.petPolicy)],
+    ["Furnished", listing.furnished ? "Yes" : "No"],
+    ["Included in rent", utilities.length ? utilities.join(", ") : "nothing — utilities extra"],
+    [
+      "Electricity",
+      listing.electricityIncluded ? "included" : listing.electricityRateThb ? `฿${listing.electricityRateThb} per unit` : "ask the owner",
+    ],
+  ];
+
   return (
     <>
-      <header>
+      <header className="space-y-1">
         <h1 className="text-2xl font-semibold">{listing.title}</h1>
         <p className="text-slate-600">
-          {label(listing.propertyType)} · {label(listing.island)} · offered by {listing.ownerName}
+          {label(listing.propertyType)} · {label(listing.island)}
+        </p>
+        <p className="text-xl font-semibold text-teal-800">
+          {formatThb(listing.priceMonthThb)} / month
+          {listing.previousPriceMonthThb && (
+            <span className="ml-2 text-sm font-normal text-slate-500">
+              <s>{formatThb(listing.previousPriceMonthThb)}</s> <span className="rounded bg-amber-100 px-1.5 text-amber-900">price reduced</span>
+            </span>
+          )}
         </p>
       </header>
-      {listing.photos.length > 0 && (
-        <div className="flex snap-x gap-2 overflow-x-auto">
-          {listing.photos.map((p) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={p.id} src={p.url} alt="" className="h-64 snap-start rounded object-cover" />
-          ))}
+      <Gallery photos={listing.photos} title={listing.title} />
+      <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
+        <div className="space-y-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded border border-slate-200 bg-white p-4 text-sm">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-slate-500">{k}</dt>
+                <dd className="font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="flex flex-wrap gap-2 text-sm">
+            {listing.amenities
+              .filter((a) => a !== "PetsAllowed")
+              .map((a) => (
+                <li key={a} className="rounded bg-teal-50 px-2 py-1 text-teal-800">
+                  {label(a)}
+                  {a === "Wifi" && listing.wifiSpeedMbps ? ` ${listing.wifiSpeedMbps} Mbps` : ""}
+                </li>
+              ))}
+          </ul>
+          <p className="whitespace-pre-line text-sm leading-relaxed">{listing.description}</p>
+          <MiniMapLoader lat={listing.latitude} lon={listing.longitude} approximate={listing.locationIsApproximate} />
+          {listing.locationIsApproximate && <p className="text-xs text-slate-500">Approximate location. The owner shares the exact address after you agree on a viewing.</p>}
         </div>
-      )}
-      <dl className="grid grid-cols-2 gap-2 rounded border border-slate-200 bg-white p-4 text-sm sm:grid-cols-4">
-        <div>
-          <dt className="text-slate-500">Price</dt>
-          <dd className="font-semibold">{formatThb(listing.priceMonthThb)} / month</dd>
-        </div>
-        <div>
-          <dt className="text-slate-500">Deposit</dt>
-          <dd>{formatThb(listing.depositThb)}</dd>
-        </div>
-        <div>
-          <dt className="text-slate-500">Minimum stay</dt>
-          <dd>{listing.minStayMonths} month(s)</dd>
-        </div>
-        <div>
-          <dt className="text-slate-500">Rooms</dt>
-          <dd>
-            {listing.bedrooms} bd / {listing.bathrooms} ba{listing.areaM2 ? ` · ${listing.areaM2} m²` : ""}
-          </dd>
-        </div>
-      </dl>
-      <ul className="flex flex-wrap gap-2 text-sm">
-        {listing.amenities.map((a) => (
-          <li key={a} className="rounded bg-teal-50 px-2 py-1 text-teal-800">
-            {label(a)}
-            {a === "Wifi" && listing.wifiSpeedMbps ? ` ${listing.wifiSpeedMbps} Mbps` : ""}
-          </li>
-        ))}
-      </ul>
-      <p className="whitespace-pre-line text-sm leading-relaxed">{listing.description}</p>
-      <p className="text-sm">
-        <a
-          className="text-teal-700 underline"
-          href={`https://www.openstreetmap.org/?mlat=${listing.latitude}&mlon=${listing.longitude}#map=16/${listing.latitude}/${listing.longitude}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Show on the map
-        </a>
-      </p>
+        <aside className="h-fit space-y-1 rounded border border-slate-200 bg-white p-4 text-sm">
+          <p className="font-semibold">{listing.owner.name}</p>
+          <p className="text-slate-600">Member since {formatDate(listing.owner.memberSince)}</p>
+          <p className="text-slate-600">{plural(listing.owner.activeListings, "active listing")}</p>
+        </aside>
+      </div>
     </>
   );
 }
