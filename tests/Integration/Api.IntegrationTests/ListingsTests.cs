@@ -163,8 +163,8 @@ public class ListingsTests(ApiFactory factory)
         var listing = await owner.Client.GetFromJsonAsync<ListingResponse>($"/api/listings/{id}");
         listing!.Photos.Select(p => p.Id).ShouldBe(new[] { second.Id, first.Id });
 
-        // Drafts' photos are private; published ones are public and byte-identical to the upload.
-        (await anonymous.GetAsync(new Uri(first.Url, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        // Photo URLs work without a token (img tags send none), also while the listing is a draft.
+        (await anonymous.GetAsync(new Uri(first.Url, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await TestListings.ActionAsync(owner.Client, id, "publish")).EnsureSuccessStatusCode();
         var served = await anonymous.GetAsync(new Uri(first.Url, UriKind.Relative));
         served.StatusCode.ShouldBe(HttpStatusCode.OK);
