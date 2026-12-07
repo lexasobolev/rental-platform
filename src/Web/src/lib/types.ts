@@ -165,6 +165,9 @@ export interface Viewing {
   note: string | null;
   status: "Pending" | "Confirmed" | "Declined" | "Cancelled";
   listingTitle: string;
+  /** The tenant when you are the owner, the owner when you are the tenant. */
+  otherUserName: string;
+  conversationId: string | null;
 }
 
 export interface Report {

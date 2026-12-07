@@ -1,21 +1,80 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import type { Conversation, Viewing } from "@/lib/types";
+
+const REFRESH_MS = 30_000;
+
+interface Counts {
+  unread: number;
+  /** Viewing requests waiting for this user's answer as an owner. */
+  toAnswer: number;
+}
+
+const loadCounts = async (userId: string): Promise<Counts> => {
+  const [conversations, viewings] = await Promise.all([api<Conversation[]>("/api/conversations"), api<Viewing[]>("/api/viewings")]);
+  return {
+    unread: conversations.reduce((sum, c) => sum + c.unreadCount, 0),
+    toAnswer: viewings.filter((v) => v.ownerId === userId && v.status === "Pending").length,
+  };
+};
+
+function Badge({ count, label }: { count: number; label: string }) {
+  if (count === 0) return null;
+  return (
+    <span aria-label={label} className="ml-1 rounded-full bg-teal-700 px-1.5 text-xs font-medium text-white">
+      {count}
+    </span>
+  );
+}
 
 export function Header() {
   const { user, loading, logout } = useAuth();
+  const pathname = usePathname();
+  const [counts, setCounts] = useState<Counts>({ unread: 0, toAnswer: 0 });
+
+  // Polling is enough for badges; the open conversation itself updates live. Pages that change the
+  // counts (reading a thread) fire "rental:unread-changed" so the badge does not wait for the next poll.
+  useEffect(() => {
+    if (!user) return;
+    const refresh = () => {
+      loadCounts(user.id)
+        .then(setCounts)
+        .catch(() => undefined);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    window.addEventListener("rental:unread-changed", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("rental:unread-changed", refresh);
+    };
+  }, [user, pathname]);
+
+  // Come back to the same page after signing in (but not to the sign-in pages themselves).
+  const next = pathname && !["/login", "/register", "/forgot-password"].includes(pathname) ? `?next=${encodeURIComponent(pathname)}` : "";
+
   return (
     <header className="border-b border-slate-200 bg-white">
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3 text-sm">
+      <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
         <Link href="/" className="mr-auto text-lg font-semibold text-teal-700">
           Island Rentals
         </Link>
         {loading ? null : user ? (
           <>
             <Link href="/favorites">Saved</Link>
-            <Link href="/messages">Messages</Link>
-            <Link href="/viewings">Viewings</Link>
+            <Link href="/messages">
+              Messages
+              <Badge count={counts.unread} label="unread messages" />
+            </Link>
+            <Link href="/viewings">
+              Viewings
+              <Badge count={counts.toAnswer} label="viewing requests to answer" />
+            </Link>
             <Link href="/my/listings">My listings</Link>
             {user.isModerator && <Link href="/moderation">Moderation</Link>}
             <Link href="/me" className="font-medium">
@@ -27,7 +86,7 @@ export function Header() {
           </>
         ) : (
           <>
-            <Link href="/login">Sign in</Link>
+            <Link href={`/login${next}`}>Sign in</Link>
             <Link href="/register" className="rounded bg-teal-700 px-3 py-1.5 text-white">
               Register
             </Link>
