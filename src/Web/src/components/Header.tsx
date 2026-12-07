@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -34,7 +34,7 @@ function Badge({ count, label }: { count: number; label: string }) {
 
 export function Header() {
   const { user, loading, logout } = useAuth();
-  const pathname = usePathname();
+  const router = useRouter();
   const [counts, setCounts] = useState<Counts>({ unread: 0, toAnswer: 0 });
 
   // Polling is enough for badges; the open conversation itself updates live. Pages that change the
@@ -53,10 +53,16 @@ export function Header() {
       window.clearInterval(timer);
       window.removeEventListener("rental:unread-changed", refresh);
     };
-  }, [user, pathname]);
+  }, [user]);
 
-  // Come back to the same page after signing in (but not to the sign-in pages themselves).
-  const next = pathname && !["/login", "/register", "/forgot-password"].includes(pathname) ? `?next=${encodeURIComponent(pathname)}` : "";
+  // Come back to the same page after signing in (but not to the sign-in pages themselves). The address is read at
+  // click time: usePathname() here would force every page using the header into dynamic rendering.
+  const signIn = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const here = window.location.pathname + window.location.search;
+    const skip = ["/login", "/register", "/forgot-password"].includes(window.location.pathname);
+    router.push(skip || here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`);
+  };
 
   return (
     <header className="border-b border-slate-200 bg-white">
@@ -86,7 +92,9 @@ export function Header() {
           </>
         ) : (
           <>
-            <Link href={`/login${next}`}>Sign in</Link>
+            <Link href="/login" onClick={signIn}>
+              Sign in
+            </Link>
             <Link href="/register" className="rounded bg-teal-700 px-3 py-1.5 text-white">
               Register
             </Link>
