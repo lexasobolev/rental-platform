@@ -89,6 +89,7 @@ export function EditListing({ id }: { id: string }) {
 
   const changeStatus = async (action: string) => {
     if (action === "archive" && !window.confirm("Archive this listing? Tenants will no longer see it.")) return;
+    if (action === "pause" && !window.confirm("Mark as rented? It disappears from search until you click “Available again”.")) return;
     setError(null);
     try {
       await post(`/api/listings/${id}/${action}`);

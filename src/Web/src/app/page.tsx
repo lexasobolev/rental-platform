@@ -68,6 +68,8 @@ export default function SearchPage() {
   const [ready, setReady] = useState(false);
   const [bbox, setBbox] = useState<string | null>(null);
   const [followMap, setFollowMap] = useState(false);
+  // Read once on the client for the map's starting view; it is not rendered, so it cannot cause a hydration mismatch.
+  const [initialArea] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("area")));
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Page<ListingCard> | null>(null);
   const [pins, setPins] = useState<MapPin[]>([]);
@@ -77,6 +79,7 @@ export default function SearchPage() {
   useEffect(() => {
     queueMicrotask(() => {
       setFilters(filtersFromUrl());
+      setFollowMap(new URLSearchParams(window.location.search).has("area"));
       setReady(true);
     });
   }, []);
@@ -87,6 +90,8 @@ export default function SearchPage() {
     const query = toQuery(filters, area, page);
     const shareable = toQuery(filters, null, 1);
     shareable.delete("page");
+    // The map-area filter is part of the search too, so it survives a reload.
+    if (area) shareable.set("area", area);
     window.history.replaceState(null, "", shareable.size ? `/?${shareable}` : "/");
     let cancelled = false;
     api<Page<ListingCard>>(`/api/listings?${query}`)
@@ -213,7 +218,7 @@ export default function SearchPage() {
       </section>
 
       <section className="h-[70vh] lg:sticky lg:top-4">
-        <SearchMap pins={pins} onBoundsChange={onBoundsChange} onPinClick={onPinClick} />
+        <SearchMap pins={pins} initialBounds={initialArea} onBoundsChange={onBoundsChange} onPinClick={onPinClick} />
       </section>
     </div>
   );

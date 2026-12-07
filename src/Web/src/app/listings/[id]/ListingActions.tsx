@@ -21,6 +21,7 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
   const [saved, setSaved] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -47,19 +48,24 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
     );
   }
 
-  // Each form keeps its own text; switching forms clears old messages.
+  // Each form keeps its own text; switching forms clears old messages. Clicking the open form's button closes it.
   const open = (next: Panel) => {
-    setPanel(next);
+    setPanel((current) => (current === next ? null : next));
     setError(null);
     setNotice(null);
   };
 
+  // One request at a time, so a double click cannot send a message or request twice.
   const run = async (action: () => Promise<void>) => {
+    if (busy) return;
     setError(null);
+    setBusy(true);
     try {
       await action();
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -108,7 +114,14 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
           }}
         >
           <textarea className={`${inputClass} w-full`} rows={3} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Hi! Is it available from… Are pets OK? What do utilities cost?" required />
-          <button className={buttonClass}>Send</button>
+          <div className="flex gap-2">
+            <button className={buttonClass} disabled={busy}>
+              Send
+            </button>
+            <button type="button" className={secondaryButtonClass} onClick={() => setPanel(null)}>
+              Cancel
+            </button>
+          </div>
         </form>
       )}
 
@@ -124,9 +137,20 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
             });
           }}
         >
-          <input type="datetime-local" className={inputClass} value={when} onChange={(e) => setWhen(e.target.value)} required />
-          <input className={inputClass} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-          <button className={buttonClass}>Request</button>
+          <label className="text-sm">
+            <span className="block text-slate-600">Date and time (island time)</span>
+            <input type="datetime-local" className={inputClass} value={when} onChange={(e) => setWhen(e.target.value)} required />
+          </label>
+          <label className="text-sm">
+            <span className="block text-slate-600">Note for the owner (optional)</span>
+            <input className={inputClass} placeholder="e.g. after 5 pm works best" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+          </label>
+          <button className={buttonClass} disabled={busy}>
+            Request
+          </button>
+          <button type="button" className={secondaryButtonClass} onClick={() => setPanel(null)}>
+            Cancel
+          </button>
         </form>
       )}
 
@@ -151,7 +175,12 @@ export function ListingActions({ listingId, ownerId }: { listingId: string; owne
             <option value="Other">Other</option>
           </select>
           <input className={inputClass} placeholder="Details" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} />
-          <button className={buttonClass}>Send report</button>
+          <button className={buttonClass} disabled={busy}>
+            Send report
+          </button>
+          <button type="button" className={secondaryButtonClass} onClick={() => setPanel(null)}>
+            Cancel
+          </button>
         </form>
       )}
     </div>

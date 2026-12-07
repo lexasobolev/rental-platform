@@ -25,7 +25,7 @@ export default function NewListingPage() {
         submitLabel="Continue to photos →"
         onSubmit={async (input) => {
           const created = await post<{ id: string }>("/api/listings", input);
-          router.push(`/my/listings/${created.id}/edit?step=photos`);
+          router.push(`/my/listings/${created.id}/edit`);
         }}
       />
     </div>

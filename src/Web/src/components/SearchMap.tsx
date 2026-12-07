@@ -9,13 +9,16 @@ import type { MapPin } from "@/lib/types";
 
 interface Props {
   pins: MapPin[];
+  /** "west,south,east,north" to start from instead of the whole gulf (e.g. restored from the address bar). */
+  initialBounds?: string | null;
   onBoundsChange: (bbox: string) => void;
   onPinClick: (id: string) => void;
 }
 
 /** Map with clustered price pins; reports the visible area so the list can follow it. */
-export function SearchMap({ pins, onBoundsChange, onPinClick }: Props) {
+export function SearchMap({ pins, initialBounds, onBoundsChange, onPinClick }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const startBounds = useRef(initialBounds);
   const map = useRef<maplibregl.Map | null>(null);
   const callbacks = useRef({ onBoundsChange, onPinClick });
 
@@ -26,7 +29,14 @@ export function SearchMap({ pins, onBoundsChange, onPinClick }: Props) {
   useEffect(() => {
     if (!container.current) return;
     configureMapWorker();
-    const m = new maplibregl.Map({ container: container.current, style: mapStyle, center: islandsCenter, zoom: 9 });
+    const start = startBounds.current?.split(",").map(Number);
+    const m = new maplibregl.Map({
+      container: container.current,
+      style: mapStyle,
+      ...(start?.length === 4 && start.every(Number.isFinite)
+        ? { bounds: [start[0], start[1], start[2], start[3]] as [number, number, number, number] }
+        : { center: islandsCenter, zoom: 9 }),
+    });
     map.current = m;
 
     const reportBounds = () => {
