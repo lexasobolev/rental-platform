@@ -75,15 +75,21 @@ public sealed class Viewing
 
     public Result<Unit> Decline(Guid userId, DateTimeOffset now) => Decide(userId, ViewingStatus.Declined, now);
 
-    /// <summary>The tenant withdraws a pending or confirmed request.</summary>
+    /// <summary>
+    /// The tenant withdraws a pending or confirmed request; the owner can call off a viewing they confirmed
+    /// (a pending one they decline instead).
+    /// </summary>
     public Result<Unit> Cancel(Guid userId, DateTimeOffset now)
     {
-        if (userId != TenantId)
+        if (!IsParticipant(userId))
         {
             return AppError.NotFound("Viewing not found.");
         }
 
-        if (Status is not (ViewingStatus.Pending or ViewingStatus.Confirmed))
+        var allowed = userId == TenantId
+            ? Status is ViewingStatus.Pending or ViewingStatus.Confirmed
+            : Status is ViewingStatus.Confirmed;
+        if (!allowed)
         {
             return AppError.Conflict("This viewing can no longer be cancelled.");
         }
