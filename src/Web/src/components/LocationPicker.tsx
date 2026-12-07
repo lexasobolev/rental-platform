@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { islandsCenter, mapStyle } from "@/lib/map";
+import { configureMapWorker, islandsCenter, mapStyle } from "@/lib/map";
 
 /** Click (or drag the marker) to set the property's location. */
 export function LocationPicker({ lat, lon, onChange }: { lat: number; lon: number; onChange: (lat: number, lon: number) => void }) {
@@ -17,6 +17,7 @@ export function LocationPicker({ lat, lon, onChange }: { lat: number; lon: numbe
 
   useEffect(() => {
     if (!container.current) return;
+    configureMapWorker();
     const hasPoint = lat !== 0 || lon !== 0;
     const map = new maplibregl.Map({
       container: container.current,

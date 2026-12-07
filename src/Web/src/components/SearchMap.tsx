@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { islandsCenter, mapStyle } from "@/lib/map";
+import { configureMapWorker, islandsCenter, mapStyle } from "@/lib/map";
 import type { MapPin } from "@/lib/types";
 
 interface Props {
@@ -25,6 +25,7 @@ export function SearchMap({ pins, onBoundsChange, onPinClick }: Props) {
 
   useEffect(() => {
     if (!container.current) return;
+    configureMapWorker();
     const m = new maplibregl.Map({ container: container.current, style: mapStyle, center: islandsCenter, zoom: 9 });
     map.current = m;
 
