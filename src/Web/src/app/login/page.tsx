@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { buttonClass, ErrorText, Field, inputClass } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
+/** Where to go after signing in: the page that sent the user here (only same-site paths). */
+const nextPath = () => {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+};
+
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, loading } = useAuth();
   const router = useRouter();
+
+  // Someone who is already signed in has nothing to do here.
+  useEffect(() => {
+    if (!loading && user) router.replace(nextPath());
+  }, [loading, user, router]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -22,9 +33,7 @@ export default function LoginPage() {
         setError(null);
         try {
           await login(email, password);
-          // Return to the page that sent the user here (only same-site paths).
-          const next = new URLSearchParams(window.location.search).get("next");
-          router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+          router.push(nextPath());
         } catch (err) {
           const message = (err as Error).message;
           // Identity returns "NotAllowed" for unconfirmed emails and "LockedOut" after 5 failed attempts.
