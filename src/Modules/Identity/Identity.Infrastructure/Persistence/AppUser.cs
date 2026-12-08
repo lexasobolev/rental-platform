@@ -16,4 +16,9 @@ public sealed class AppUser : IdentityUser<Guid>
     public string? LineUserId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Set by a moderator; a banned user cannot sign in and every request with an old token is refused.</summary>
+    public DateTimeOffset? BannedAt { get; set; }
+
+    public string? BanReason { get; set; }
 }
