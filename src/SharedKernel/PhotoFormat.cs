@@ -1,4 +1,4 @@
-namespace RentalPlatform.Listings.Domain;
+namespace RentalPlatform.SharedKernel;
 
 /// <summary>Accepted photo formats, detected from file signatures (never from the client's file name or MIME type).</summary>
 public static class PhotoFormat

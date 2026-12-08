@@ -60,4 +60,23 @@ public sealed class Conversation
         LastMessageAt = now;
         return Result.Success(new Message(Guid.NewGuid(), Id, senderId, clean.Value!, now));
     }
+
+    /// <summary>A photo with an optional caption; <paramref name="extension"/> comes from <c>PhotoFormat.Detect</c>.</summary>
+    public Result<Message> PostPhoto(Guid senderId, string extension, string? caption, DateTimeOffset now)
+    {
+        if (!IsParticipant(senderId))
+        {
+            return AppError.NotFound("Conversation not found.");
+        }
+
+        var clean = MessageText.NormalizeCaption(caption);
+        if (!clean.IsSuccess)
+        {
+            return clean.Error!;
+        }
+
+        LastMessageAt = now;
+        var key = $"{Id:N}/{Guid.NewGuid():N}{extension}";
+        return Result.Success(new Message(Guid.NewGuid(), Id, senderId, clean.Value!, now, key));
+    }
 }

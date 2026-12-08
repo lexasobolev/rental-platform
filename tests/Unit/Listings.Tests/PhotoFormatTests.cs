@@ -1,4 +1,4 @@
-using RentalPlatform.Listings.Domain;
+using RentalPlatform.SharedKernel;
 
 namespace RentalPlatform.Listings.Tests;
 

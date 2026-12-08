@@ -106,4 +106,35 @@ public class MessagingDomainTests
         viewing.Status.ShouldBe(ViewingStatus.Declined);
         viewing.IsParticipant(Guid.NewGuid()).ShouldBeFalse();
     }
+
+    [Fact]
+    public void PostPhoto_GivesAValidKey_InTheConversationsFolder_AndAllowsAnEmptyCaption()
+    {
+        var conversation = Conversation.Start(Guid.NewGuid(), Tenant, Owner, Now).Value!;
+
+        var message = conversation.PostPhoto(Owner, ".jpg", "  ", Now.AddMinutes(1)).Value!;
+
+        message.Text.ShouldBe(string.Empty);
+        ChatPhotoKeys.IsValid(message.PhotoKey).ShouldBeTrue();
+        message.PhotoKey!.ShouldStartWith(conversation.Id.ToString("N") + "/");
+        message.PhotoKey.ShouldEndWith(".jpg");
+        conversation.LastMessageAt.ShouldBe(Now.AddMinutes(1));
+    }
+
+    [Fact]
+    public void PostPhoto_IsRefused_ForStrangers_AndTooLongCaptions()
+    {
+        var conversation = Conversation.Start(Guid.NewGuid(), Tenant, Owner, Now).Value!;
+
+        conversation.PostPhoto(Guid.NewGuid(), ".png", null, Now).IsSuccess.ShouldBeFalse();
+        conversation.PostPhoto(Tenant, ".png", new string('x', MessageText.MaxLength + 1), Now).IsSuccess.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("../secret.png")]
+    [InlineData("abc/def.png")]
+    [InlineData(null)]
+    [InlineData("0123456789abcdef0123456789abcdef/0123456789abcdef0123456789abcdef.gif")]
+    public void ChatPhotoKeys_RejectAnythingButServerGeneratedKeys(string? key) =>
+        ChatPhotoKeys.IsValid(key).ShouldBeFalse();
 }

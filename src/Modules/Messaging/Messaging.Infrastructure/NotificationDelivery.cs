@@ -57,6 +57,9 @@ public sealed class MessagingModuleOptions
 
     /// <summary>LINE Messaging API channel access token; LINE delivery is disabled when empty.</summary>
     public string? LineChannelAccessToken { get; set; }
+
+    /// <summary>Folder for photos sent in conversations (local storage, ADR-005).</summary>
+    public string PhotoRoot { get; set; } = Path.Combine("data", "chat-photos");
 }
 
 /// <summary>Formats a notification for its channel and sends it.</summary>
