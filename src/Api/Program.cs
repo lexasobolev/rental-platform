@@ -85,6 +85,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();
 app.UseAuthentication();
+app.UseMiddleware<BanGate>();
 app.UseAuthorization();
 app.UseRateLimiter();
 

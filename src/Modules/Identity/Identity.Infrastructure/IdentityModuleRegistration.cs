@@ -49,6 +49,8 @@ public static class IdentityModuleRegistration
         services.AddTransient<IEmailSender<AppUser>, IdentityEmailSender>();
         services.AddScoped<IProfileStore, ProfileStore>();
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddMemoryCache();
+        services.AddScoped<IUserAdministration, UserAdministration>();
         services.AddScoped<IModuleDatabase, IdentityModuleDatabase>();
         services.AddScoped<GetProfileHandler>();
         services.AddScoped<UpdateProfileHandler>();
