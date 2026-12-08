@@ -21,7 +21,7 @@ public sealed class AddFavoriteHandler(IFavoriteRepository favorites, IListingRe
     public async Task<Result<Unit>> HandleAsync(Guid userId, Guid listingId, CancellationToken cancellationToken)
     {
         var listing = await listings.GetAsync(listingId, cancellationToken);
-        if (listing is null || listing.Status != ListingStatus.Active)
+        if (listing is null || !listing.IsPublic)
         {
             return AppError.NotFound("Listing not found.");
         }

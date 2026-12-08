@@ -17,6 +17,9 @@ public sealed class ListingRepository(ListingsDbContext db) : IListingRepository
 
     public void Add(Listing listing) => db.Listings.Add(listing);
 
+    public async Task<IReadOnlyList<Listing>> ByOwnerAsync(Guid ownerId, CancellationToken cancellationToken) =>
+        await db.Listings.Where(l => l.OwnerId == ownerId).ToListAsync(cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     public async Task<FraudContext> GetFraudContextAsync(Listing listing, CancellationToken cancellationToken)

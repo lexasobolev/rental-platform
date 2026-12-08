@@ -9,6 +9,8 @@ public sealed class ModerationDbContext(DbContextOptions<ModerationDbContext> op
 
     public DbSet<Report> Reports => Set<Report>();
 
+    public DbSet<AdminAction> AdminActions => Set<AdminAction>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
@@ -24,6 +26,17 @@ public sealed class ModerationDbContext(DbContextOptions<ModerationDbContext> op
             b.Property(x => x.ModeratorNote).HasMaxLength(Report.NoteMaxLength);
             b.HasIndex(x => new { x.Status, x.CreatedAt });
             b.HasIndex(x => new { x.ListingId, x.Status });
+        });
+        modelBuilder.Entity<AdminAction>(b =>
+        {
+            b.ToTable("admin_actions");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(30);
+            b.Property(x => x.Subject).HasMaxLength(AdminAction.SubjectMaxLength);
+            b.Property(x => x.Reason).HasMaxLength(AdminAction.ReasonMaxLength);
+            b.HasIndex(x => x.At);
+            b.HasIndex(x => x.TargetId);
         });
     }
 }

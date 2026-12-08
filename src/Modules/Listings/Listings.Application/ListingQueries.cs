@@ -62,7 +62,11 @@ public sealed record ListingView(
     bool WaterIncluded,
     bool InternetIncluded,
     decimal? PreviousPriceMonthThb,
-    OwnerCard Owner);
+    OwnerCard Owner,
+    ModerationState? Moderation = null);
+
+/// <summary>Moderator-only facts about a listing; null for everyone else.</summary>
+public sealed record ModerationState(DateTimeOffset? DeletedAt, string? DeletedReason, DateTimeOffset? SuspendedAt);
 
 /// <summary>Read side (projections straight from the database).</summary>
 public interface IListingQueries
@@ -134,7 +138,8 @@ public sealed class GetListingHandler(IListingRepository repository, IListingQue
             d.WaterIncluded,
             d.InternetIncluded,
             listing.PreviousPriceMonthThb,
-            new OwnerCard(listing.OwnerId, ownerName, owner?.CreatedAt ?? listing.CreatedAt, activeListings)));
+            new OwnerCard(listing.OwnerId, ownerName, owner?.CreatedAt ?? listing.CreatedAt, activeListings),
+            viewer.IsModerator ? new ModerationState(listing.DeletedAt, listing.DeletedReason, listing.SuspendedAt) : null));
     }
 }
 

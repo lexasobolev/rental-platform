@@ -10,7 +10,7 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
     public async Task<IReadOnlyList<ListingCard>> MineAsync(Guid ownerId, CancellationToken cancellationToken)
     {
         // Order before projecting: members of a constructor projection cannot be translated to SQL.
-        var rows = await Cards(db.Listings.AsNoTracking().Where(l => l.OwnerId == ownerId).OrderByDescending(l => l.UpdatedAt))
+        var rows = await Cards(db.Listings.AsNoTracking().Where(l => l.OwnerId == ownerId && l.DeletedAt == null).OrderByDescending(l => l.UpdatedAt))
             .ToListAsync(cancellationToken);
         return rows.Select(r => r.ToCard()).ToList();
     }
@@ -48,13 +48,13 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
     }
 
     public Task<int> ActiveCountAsync(Guid ownerId, CancellationToken cancellationToken) =>
-        db.Listings.CountAsync(l => l.OwnerId == ownerId && l.Status == ListingStatus.Active, cancellationToken);
+        db.Listings.Where(Listing.Public).CountAsync(l => l.OwnerId == ownerId, cancellationToken);
 
     public async Task<IReadOnlyList<ListingCard>> FavoritesAsync(Guid userId, CancellationToken cancellationToken)
     {
         var saved = db.Favorites.Where(f => f.UserId == userId);
         var listings = db.Listings.AsNoTracking()
-            .Where(l => l.Status == ListingStatus.Active)
+            .Where(Listing.Public)
             .Join(saved, l => l.Id, f => f.ListingId, (l, f) => new { Listing = l, f.CreatedAt })
             .OrderByDescending(x => x.CreatedAt)
             .Select(x => x.Listing);
@@ -65,7 +65,7 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
     /// <summary>Search filters. Uses the (Status, Island, PriceMonthThb) and (Latitude, Longitude) indexes.</summary>
     internal static IQueryable<Listing> Filter(IQueryable<Listing> listings, SearchCriteria c)
     {
-        var query = listings.Where(l => l.Status == ListingStatus.Active);
+        var query = listings.Where(Listing.Public);
         if (c.Island is { } island)
         {
             query = query.Where(l => l.Details.Island == island);
