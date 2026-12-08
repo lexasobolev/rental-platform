@@ -18,7 +18,7 @@ internal static class OwnedListing
     public static async Task<Result<Listing>> LoadAsync(IListingRepository repository, Guid listingId, Guid userId, CancellationToken ct)
     {
         var listing = await repository.GetAsync(listingId, ct);
-        return listing is null || !listing.IsOwnedBy(userId)
+        return listing is null || !listing.IsOwnedBy(userId) || listing.DeletedAt is not null
             ? AppError.NotFound("Listing not found.")
             : Result.Success(listing);
     }
