@@ -60,6 +60,37 @@ namespace RentalPlatform.Moderation.Infrastructure.Persistence.Migrations
                     b.ToTable("admin_actions", "moderation");
                 });
 
+            modelBuilder.Entity("RentalPlatform.Moderation.Domain.AdminNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingId", "CreatedAt");
+
+                    b.ToTable("admin_notes", "moderation");
+                });
+
             modelBuilder.Entity("RentalPlatform.Moderation.Domain.Report", b =>
                 {
                     b.Property<Guid>("Id")
