@@ -48,6 +48,44 @@ export interface Photo {
   sortOrder: number;
 }
 
+/** Moderator-only facts about a listing (null for everyone else). */
+export interface ModerationState {
+  deletedAt: string | null;
+  deletedReason: string | null;
+  suspendedAt: string | null;
+}
+
+export type NoteVisibility = "Internal" | "Owner" | "Public";
+
+export interface AdminNote {
+  id: string;
+  listingId: string;
+  text: string;
+  visibility: NoteVisibility;
+  authorName: string;
+  createdAt: string;
+}
+
+export interface Account {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+  isModerator: boolean;
+  bannedAt: string | null;
+  banReason: string | null;
+}
+
+export interface AdminAction {
+  id: string;
+  actorName: string;
+  kind: "BanUser" | "UnbanUser" | "DeleteListing" | "RestoreListing" | "AddNote" | "DeleteNote";
+  targetId: string;
+  subject: string;
+  reason: string | null;
+  at: string;
+}
+
 export interface ListingView {
   id: string;
   ownerId: string;
@@ -82,6 +120,8 @@ export interface ListingView {
   internetIncluded: boolean;
   previousPriceMonthThb: number | null;
   owner: { id: string; name: string; memberSince: string; activeListings: number };
+  /** Only for moderators. */
+  moderation?: ModerationState | null;
 }
 
 export interface ListingInput {

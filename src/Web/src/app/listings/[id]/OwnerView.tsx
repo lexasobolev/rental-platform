@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { api, getTokens } from "@/lib/api";
+import { ListingAdminPanel } from "@/components/admin/ListingAdminPanel";
+import { ListingNotes } from "@/components/ListingNotes";
 import { label, type ListingView } from "@/lib/types";
 
-/** Shows a non-public listing (draft, paused, hidden) to its owner or a moderator; others see the fallback. */
+/** Shows a non-public listing (draft, paused, hidden, deleted) to its owner or a moderator; others see the fallback. */
 export function OwnerView({ id, fallback }: { id: string; fallback: React.ReactNode }) {
   const [listing, setListing] = useState<ListingView | null | undefined>(undefined);
 
@@ -22,6 +24,8 @@ export function OwnerView({ id, fallback }: { id: string; fallback: React.ReactN
   if (listing === null) return <>{fallback}</>;
   return (
     <article className="space-y-3">
+      <ListingAdminPanel listingId={listing.id} />
+      <ListingNotes listingId={listing.id} />
       <p className="rounded bg-amber-50 p-2 text-sm text-amber-800">
         Status: {label(listing.status)}
         {listing.hiddenReason && ` — hidden by a moderator: ${listing.hiddenReason}`}

@@ -6,6 +6,8 @@ import { MiniMapLoader } from "./MiniMapLoader";
 import { formatDate, formatDay, formatThb, label, plural, type ListingView } from "@/lib/types";
 import { ListingActions } from "./ListingActions";
 import { OwnerView } from "./OwnerView";
+import { ListingAdminPanel } from "@/components/admin/ListingAdminPanel";
+import { ListingNotes } from "@/components/ListingNotes";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -40,6 +42,8 @@ async function ListingContent({ params }: Props) {
 
   return (
     <article className="space-y-4">
+      <ListingAdminPanel listingId={listing.id} />
+      <ListingNotes listingId={listing.id} />
       <ListingBody listing={listing} />
       <ListingActions listingId={listing.id} ownerId={listing.ownerId} />
     </article>
