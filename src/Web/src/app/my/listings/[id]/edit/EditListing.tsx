@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ListingNotes } from "@/components/ListingNotes";
 import { ListingForm, type ListingDraft } from "@/components/ListingForm";
 import { buttonClass, ErrorText, RequireSignIn, secondaryButtonClass, Toast } from "@/components/ui";
 import { api, del, post, put } from "@/lib/api";
@@ -112,6 +113,7 @@ export function EditListing({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
+      <ListingNotes listingId={id} />
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-xl font-semibold">{listing.title}</h1>
         <span className="rounded bg-slate-100 px-2 py-1 text-sm">{label(listing.status)}</span>

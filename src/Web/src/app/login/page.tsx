@@ -41,7 +41,7 @@ export default function LoginPage() {
             message.includes("NotAllowed")
               ? "Please confirm your email first (check your inbox)."
               : message.includes("LockedOut")
-                ? "Too many failed attempts. Try again in 15 minutes."
+                ? "This account is locked: either too many failed attempts (try again in 15 minutes) or it was blocked by a moderator."
                 : "Wrong email or password.",
           );
         } finally {

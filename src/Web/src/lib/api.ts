@@ -84,7 +84,10 @@ export async function api<T = void>(path: string, init: RequestInit = {}): Promi
 
   const response = await fetch(path, { ...init, headers });
   if (!response.ok) {
-    throw new ApiError(response.status, await errorMessage(response));
+    const message = await errorMessage(response);
+    // A banned account's tokens are refused everywhere: sign out locally so the site stops acting signed in.
+    if (response.status === 403 && message.includes("blocked by a moderator")) saveTokens(null);
+    throw new ApiError(response.status, message);
   }
   if (response.status === 204 || response.headers.get("Content-Length") === "0") {
     return undefined as T;
