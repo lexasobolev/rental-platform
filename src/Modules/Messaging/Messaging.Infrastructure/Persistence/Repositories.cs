@@ -51,7 +51,8 @@ public sealed class MessagingQueries(MessagingDbContext db) : IMessagingQueries,
                 c.ListingId,
                 c.TenantId,
                 c.OwnerId,
-                db.Messages.Where(m => m.ConversationId == c.Id).OrderByDescending(m => m.SentAt).Select(m => m.Text).FirstOrDefault(),
+                db.Messages.Where(m => m.ConversationId == c.Id).OrderByDescending(m => m.SentAt)
+                    .Select(m => m.PhotoKey != null && m.Text == string.Empty ? "📷 Photo" : m.Text).FirstOrDefault(),
                 c.LastMessageAt,
                 db.Messages.Count(m => m.ConversationId == c.Id && m.SenderId != userId && m.ReadAt == null)))
             .ToListAsync(cancellationToken);
@@ -68,7 +69,7 @@ public sealed class MessagingQueries(MessagingDbContext db) : IMessagingQueries,
         return await query
             .OrderByDescending(m => m.SentAt)
             .Take(take)
-            .Select(m => new MessageDto(m.Id, m.ConversationId, m.SenderId, m.Text, m.SentAt, m.ReadAt))
+            .Select(m => new MessageDto(m.Id, m.ConversationId, m.SenderId, m.Text, m.SentAt, m.ReadAt, ChatPhotoUrls.For(m.PhotoKey)))
             .ToListAsync(cancellationToken);
     }
 

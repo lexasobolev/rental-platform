@@ -32,6 +32,7 @@ public static class MessagingModuleRegistration
         services.AddScoped<IMessagingQueries>(sp => sp.GetRequiredService<MessagingQueries>());
         services.AddScoped<IViewingQueries>(sp => sp.GetRequiredService<MessagingQueries>());
         services.AddScoped<IModuleDatabase, MessagingModuleDatabase>();
+        services.AddSingleton<IChatPhotoStorage, LocalChatPhotoStorage>();
 
         services.AddSingleton<InMemoryNotificationOutbox>();
         services.AddSingleton<INotificationOutbox>(sp => sp.GetRequiredService<InMemoryNotificationOutbox>());
@@ -44,6 +45,9 @@ public static class MessagingModuleRegistration
         services.AddScoped<StartConversationHandler>();
         services.AddScoped<SendMessageHandler>();
         services.AddScoped<MarkReadHandler>();
+        services.AddScoped<SendPhotoHandler>();
+        services.AddScoped<TypingHandler>();
+        services.AddScoped<GetChatPhotoHandler>();
         services.AddScoped<InboxHandler>();
         services.AddScoped<MessageHistoryHandler>();
         services.AddScoped<RequestViewingHandler>();

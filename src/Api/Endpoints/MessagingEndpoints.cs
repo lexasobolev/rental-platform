@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using RentalPlatform.Api.Infrastructure;
 using RentalPlatform.Messaging.Application;
 
@@ -26,6 +27,31 @@ internal static class MessagingEndpoints
                 Guid id, SendMessageRequest request, ClaimsPrincipal user, SendMessageHandler handler, CancellationToken ct) =>
                 (await handler.HandleAsync(user.GetUserId(), id, request, ct)).ToHttp(m => TypedResults.Created($"/api/conversations/{id}/messages", m)))
             .RequireRateLimiting(RateLimiting.WritesPolicy);
+
+        // Multipart upload with bearer-token auth only (see default policy in Program), so antiforgery is not needed.
+        conversations.MapPost("/{id:guid}/photos", async (
+                Guid id, IFormFile file, [FromForm] string? caption, ClaimsPrincipal user, SendPhotoHandler handler, CancellationToken ct) =>
+            {
+                await using var stream = file.OpenReadStream();
+                return (await handler.HandleAsync(user.GetUserId(), id, stream, file.Length, caption, ct))
+                    .ToHttp(m => TypedResults.Created($"/api/conversations/{id}/messages", m));
+            })
+            .DisableAntiforgery()
+            .RequireRateLimiting(RateLimiting.WritesPolicy);
+
+        // Anonymous on purpose: the two random GUIDs in the path are the capability (see ChatPhotoUrls).
+        app.MapGet(ChatPhotoUrls.Prefix + "{folder}/{file}", async (string folder, string file, GetChatPhotoHandler handler, HttpContext http, CancellationToken ct) =>
+            {
+                var photo = await handler.HandleAsync($"{folder}/{file}", ct);
+                if (photo is null)
+                {
+                    return Results.NotFound();
+                }
+
+                http.Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+                return Results.Stream(photo.Value.Content, photo.Value.ContentType);
+            })
+            .WithTags("Messages");
 
         conversations.MapPost("/{id:guid}/read", async (Guid id, ClaimsPrincipal user, MarkReadHandler handler, CancellationToken ct) =>
             (await handler.HandleAsync(user.GetUserId(), id, ct)).ToHttp(count => TypedResults.Ok(new { marked = count })));

@@ -6,7 +6,19 @@ using RentalPlatform.SharedKernel;
 
 namespace RentalPlatform.Messaging.Application;
 
-public sealed record MessageDto(Guid Id, Guid ConversationId, Guid SenderId, string Text, DateTimeOffset SentAt, DateTimeOffset? ReadAt);
+/// <summary>A message; <see cref="PhotoUrl"/> is set when it carries a photo (then <see cref="Text"/> is the caption, possibly empty).</summary>
+public sealed record MessageDto(
+    Guid Id, Guid ConversationId, Guid SenderId, string Text, DateTimeOffset SentAt, DateTimeOffset? ReadAt, string? PhotoUrl = null);
+
+/// <summary>
+/// Chat photo URLs. The key holds two random GUIDs, so the URL itself is the capability: &lt;img&gt; tags send no bearer token.
+/// </summary>
+public static class ChatPhotoUrls
+{
+    public const string Prefix = "/api/chat-photos/";
+
+    public static string? For(string? key) => key is null ? null : Prefix + key;
+}
 
 public sealed record ConversationDto(
     Guid Id,
@@ -37,40 +49,70 @@ public sealed record ConversationRow(
     Guid Id, Guid ListingId, Guid TenantId, Guid OwnerId, string? LastMessage, DateTimeOffset LastMessageAt, int UnreadCount);
 
 /// <summary>Posting a message: spam check, save, live push, then a notification through the recipient's channels.</summary>
-public sealed class MessagePoster(IConversationRepository conversations, IRealtimePush push, INotifications notifications, TimeProvider clock)
+public sealed class MessagePoster(
+    IConversationRepository conversations, IChatPhotoStorage photos, IRealtimePush push, INotifications notifications, TimeProvider clock)
 {
     public async Task<Result<MessageDto>> PostAsync(Conversation conversation, Guid senderId, string text, string listingTitle, CancellationToken ct)
     {
-        var now = clock.GetUtcNow();
-        var recent = await conversations.RecentTextsAsync(senderId, now - SpamRules.Window, ct);
-        var spam = SpamRules.Check(text ?? string.Empty, recent);
+        var spam = await CheckSpamAsync(senderId, text ?? string.Empty, ct);
         if (!spam.IsSuccess)
         {
             return spam.Error!;
         }
 
-        var message = conversation.Post(senderId, text!, now);
+        var message = conversation.Post(senderId, text!, clock.GetUtcNow());
+        return message.IsSuccess ? await DeliverAsync(conversation, message.Value!, listingTitle, ct) : message.Error!;
+    }
+
+    /// <summary>Stores the photo first, so a message never points at a missing file.</summary>
+    public async Task<Result<MessageDto>> PostPhotoAsync(
+        Conversation conversation, Guid senderId, MemoryStream photo, string extension, string? caption, string listingTitle, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(caption))
+        {
+            var spam = await CheckSpamAsync(senderId, caption, ct);
+            if (!spam.IsSuccess)
+            {
+                return spam.Error!;
+            }
+        }
+
+        var message = conversation.PostPhoto(senderId, extension, caption, clock.GetUtcNow());
         if (!message.IsSuccess)
         {
             return message.Error!;
         }
 
-        conversations.Add(message.Value!);
+        photo.Position = 0;
+        await photos.SaveAsync(message.Value!.PhotoKey!, photo, ct);
+        return await DeliverAsync(conversation, message.Value!, listingTitle, ct);
+    }
+
+    private async Task<Result<Unit>> CheckSpamAsync(Guid senderId, string text, CancellationToken ct)
+    {
+        var recent = await conversations.RecentTextsAsync(senderId, clock.GetUtcNow() - SpamRules.Window, ct);
+        return SpamRules.Check(text, recent);
+    }
+
+    private async Task<Result<MessageDto>> DeliverAsync(Conversation conversation, Message message, string listingTitle, CancellationToken ct)
+    {
+        conversations.Add(message);
         await conversations.SaveChangesAsync(ct);
 
-        var dto = ToDto(message.Value!);
-        var recipient = conversation.OtherParticipant(senderId);
+        var dto = ToDto(message);
+        var recipient = conversation.OtherParticipant(message.SenderId);
         await push.MessageReceivedAsync(recipient, dto, ct);
         await notifications.NotifyAsync(
             recipient,
             $"New message about \"{listingTitle}\"",
-            Excerpt(dto.Text),
+            dto.PhotoUrl is null ? Excerpt(dto.Text) : "📷 Photo" + (dto.Text.Length > 0 ? ": " + Excerpt(dto.Text) : string.Empty),
             $"/messages/{conversation.Id}",
             ct);
         return Result.Success(dto);
     }
 
-    public static MessageDto ToDto(Message m) => new(m.Id, m.ConversationId, m.SenderId, m.Text, m.SentAt, m.ReadAt);
+    public static MessageDto ToDto(Message m) =>
+        new(m.Id, m.ConversationId, m.SenderId, m.Text, m.SentAt, m.ReadAt, ChatPhotoUrls.For(m.PhotoKey));
 
     private static string Excerpt(string text) => text.Length <= 200 ? text : text[..200] + "…";
 }
@@ -120,8 +162,9 @@ public sealed class SendMessageHandler(IConversationRepository conversations, IL
     }
 }
 
-public sealed class MarkReadHandler(IConversationRepository conversations, TimeProvider clock)
+public sealed class MarkReadHandler(IConversationRepository conversations, IRealtimePush push, TimeProvider clock)
 {
+    /// <summary>Marks the other side's messages as read and, if anything changed, tells them (read receipts).</summary>
     public async Task<Result<int>> HandleAsync(Guid userId, Guid conversationId, CancellationToken ct)
     {
         var conversation = await conversations.GetAsync(conversationId, ct);
@@ -130,7 +173,85 @@ public sealed class MarkReadHandler(IConversationRepository conversations, TimeP
             return AppError.NotFound("Conversation not found.");
         }
 
-        return Result.Success(await conversations.MarkReadAsync(conversationId, userId, clock.GetUtcNow(), ct));
+        var now = clock.GetUtcNow();
+        var changed = await conversations.MarkReadAsync(conversationId, userId, now, ct);
+        if (changed > 0)
+        {
+            await push.MessagesReadAsync(conversation.OtherParticipant(userId), conversationId, now, ct);
+        }
+
+        return Result.Success(changed);
+    }
+}
+
+public sealed class SendPhotoHandler(IConversationRepository conversations, IListingsModule listings, MessagePoster poster)
+{
+    /// <summary>Validates size and file signature (never the client's name or MIME type), then posts the photo.</summary>
+    public async Task<Result<MessageDto>> HandleAsync(
+        Guid userId, Guid conversationId, Stream content, long length, string? caption, CancellationToken ct)
+    {
+        var tooBig = AppError.Validation($"A photo must be at most {PhotoFormat.MaxBytes / 1024 / 1024} MB.");
+        if (length is <= 0 or > PhotoFormat.MaxBytes)
+        {
+            return tooBig;
+        }
+
+        var conversation = await conversations.GetAsync(conversationId, ct);
+        if (conversation is null || !conversation.IsParticipant(userId))
+        {
+            return AppError.NotFound("Conversation not found.");
+        }
+
+        await using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct);
+        if (buffer.Length > PhotoFormat.MaxBytes)
+        {
+            return tooBig;
+        }
+
+        var format = PhotoFormat.Detect(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, PhotoFormat.HeaderLength)));
+        if (format is null)
+        {
+            return AppError.Validation("Only JPEG, PNG and WebP photos are accepted.");
+        }
+
+        var listing = await listings.GetSummaryAsync(conversation.ListingId, ct);
+        return await poster.PostPhotoAsync(conversation, userId, buffer, format.Value.Extension, caption, listing?.Title ?? "your listing", ct);
+    }
+}
+
+public sealed class TypingHandler(IConversationRepository conversations, IRealtimePush push)
+{
+    /// <summary>Relays "is typing" to the other participant; silently ignores conversations the user is not in.</summary>
+    public async Task HandleAsync(Guid userId, Guid conversationId, CancellationToken ct)
+    {
+        var conversation = await conversations.GetAsync(conversationId, ct);
+        if (conversation is not null && conversation.IsParticipant(userId))
+        {
+            await push.TypingAsync(conversation.OtherParticipant(userId), conversationId, ct);
+        }
+    }
+}
+
+public sealed class GetChatPhotoHandler(IChatPhotoStorage photos)
+{
+    /// <summary>Opens a chat photo by its capability key; content type follows the extension the server chose.</summary>
+    public async Task<(Stream Content, string ContentType)?> HandleAsync(string key, CancellationToken ct)
+    {
+        var contentType = Path.GetExtension(key) switch
+        {
+            ".jpg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => null,
+        };
+        if (contentType is null || !ChatPhotoKeys.IsValid(key))
+        {
+            return null;
+        }
+
+        var stream = await photos.OpenReadAsync(key, ct);
+        return stream is null ? null : (stream, contentType);
     }
 }
 
