@@ -4,5 +4,6 @@
     <ProjectReference Include="../Moderation.Contracts/Moderation.Contracts.csproj" />
     <ProjectReference Include="../../Listings/Listings.Contracts/Listings.Contracts.csproj" />
     <ProjectReference Include="../../Messaging/Messaging.Contracts/Messaging.Contracts.csproj" />
+    <ProjectReference Include="../../Identity/Identity.Contracts/Identity.Contracts.csproj" />
   </ItemGroup>
 </Project>
