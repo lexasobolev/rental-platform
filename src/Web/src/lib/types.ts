@@ -142,6 +142,8 @@ export interface Message {
   text: string;
   sentAt: string;
   readAt: string | null;
+  /** Set for a photo message; then `text` is the caption (may be empty). */
+  photoUrl: string | null;
 }
 
 export interface Conversation {
