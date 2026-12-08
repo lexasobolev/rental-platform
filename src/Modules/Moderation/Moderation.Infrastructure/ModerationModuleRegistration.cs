@@ -29,6 +29,13 @@ public static class ModerationModuleRegistration
         services.AddScoped<SubmitReportHandler>();
         services.AddScoped<ModerationQueueHandler>();
         services.AddScoped<ResolveReportHandler>();
+        services.AddScoped<IAdminLog, AdminLog>();
+        services.AddScoped<SearchAccountsHandler>();
+        services.AddScoped<BanUserHandler>();
+        services.AddScoped<UnbanUserHandler>();
+        services.AddScoped<DeleteListingHandler>();
+        services.AddScoped<RestoreListingHandler>();
+        services.AddScoped<AdminLogHandler>();
         return services;
     }
 }
