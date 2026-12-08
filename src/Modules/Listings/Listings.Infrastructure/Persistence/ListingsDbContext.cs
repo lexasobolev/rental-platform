@@ -24,6 +24,7 @@ public sealed class ListingsDbContext(DbContextOptions<ListingsDbContext> option
             b.Property(x => x.Id).ValueGeneratedNever();
             b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             b.Property(x => x.HiddenReason).HasMaxLength(500);
+            b.Property(x => x.DeletedReason).HasMaxLength(500);
             b.PrimitiveCollection(x => x.FraudFlags)
                 .HasField("_fraudFlags")
                 .UsePropertyAccessMode(PropertyAccessMode.Field);

@@ -9,6 +9,9 @@ public interface IListingRepository
 
     void Add(Listing listing);
 
+    /// <summary>All of an owner's listings, tracked (for bulk moderator actions).</summary>
+    Task<IReadOnlyList<Listing>> ByOwnerAsync(Guid ownerId, CancellationToken cancellationToken);
+
     /// <summary>Collects what <see cref="FraudRules"/> needs to know about other owners' listings.</summary>
     Task<FraudContext> GetFraudContextAsync(Listing listing, CancellationToken cancellationToken);
 

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using RentalPlatform.SharedKernel;
 
 namespace RentalPlatform.Listings.Domain;
@@ -33,6 +34,21 @@ public sealed class Listing
 
     /// <summary>Why a moderator hid the listing; shown to the owner.</summary>
     public string? HiddenReason { get; private set; }
+
+    /// <summary>Set while the owner's account is banned: the listing is out of search until the ban is lifted.</summary>
+    public DateTimeOffset? SuspendedAt { get; private set; }
+
+    /// <summary>Removed by a moderator (soft delete): only moderators can still open it and restore it.</summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
+
+    public string? DeletedReason { get; private set; }
+
+    /// <summary>Visible in search, on maps and to every visitor.</summary>
+    public bool IsPublic => Status == ListingStatus.Active && SuspendedAt is null && DeletedAt is null;
+
+    /// <summary>The same rule as <see cref="IsPublic"/>, for database queries.</summary>
+    public static readonly Expression<Func<Listing, bool>> Public =
+        l => l.Status == ListingStatus.Active && l.SuspendedAt == null && l.DeletedAt == null;
 
     /// <summary>Automatic fraud signals found at publication (empty when none).</summary>
     public IReadOnlyList<string> FraudFlags => _fraudFlags;
@@ -124,6 +140,51 @@ public sealed class Listing
 
         Status = ListingStatus.Hidden;
         HiddenReason = reason.Trim();
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    /// <summary>The owner was banned: hide the listing without touching its own status, so unbanning restores it as it was.</summary>
+    public void Suspend(DateTimeOffset now)
+    {
+        SuspendedAt ??= now;
+        UpdatedAt = now;
+    }
+
+    public void LiftSuspension(DateTimeOffset now)
+    {
+        SuspendedAt = null;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Moderator action: soft delete with a reason; <see cref="Restore"/> undoes it.</summary>
+    public Result<Unit> Delete(string reason, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return AppError.Validation("A reason is required to delete a listing.");
+        }
+
+        if (DeletedAt is not null)
+        {
+            return AppError.Conflict("The listing is already deleted.");
+        }
+
+        DeletedAt = now;
+        DeletedReason = reason.Trim();
+        UpdatedAt = now;
+        return Result.Ok();
+    }
+
+    public Result<Unit> Restore(DateTimeOffset now)
+    {
+        if (DeletedAt is null)
+        {
+            return AppError.Conflict("The listing is not deleted.");
+        }
+
+        DeletedAt = null;
+        DeletedReason = null;
         UpdatedAt = now;
         return Result.Ok();
     }
