@@ -82,7 +82,7 @@ export function Header() {
               <Badge count={counts.toAnswer} label="viewing requests to answer" />
             </Link>
             <Link href="/my/listings">My listings</Link>
-            {user.isModerator && <Link href="/moderation">Moderation</Link>}
+            {user.isModerator && <Link href="/moderation">Admin</Link>}
             <Link href="/me" className="font-medium">
               {user.displayName}
             </Link>

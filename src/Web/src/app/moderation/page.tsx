@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AdminTabs } from "@/components/admin/AdminTabs";
 import { ErrorText, inputClass, secondaryButtonClass } from "@/components/ui";
 import { api, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -32,7 +33,8 @@ export default function ModerationPage() {
 
   return (
     <div className="space-y-2">
-      <h1 className="text-xl font-semibold">Moderation queue</h1>
+      <h1 className="text-xl font-semibold">Admin</h1>
+      <AdminTabs current="/moderation" />
       <ErrorText error={error} />
       {items.length === 0 && <p className="text-sm text-slate-600">Nothing to review.</p>}
       {items.map((r) => (
