@@ -8,6 +8,8 @@ public enum AdminActionKind
     UnbanUser,
     DeleteListing,
     RestoreListing,
+    AddNote,
+    DeleteNote,
 }
 
 /// <summary>An entry in the moderators' action log: who did what to which user or listing, and why.</summary>
