@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using RentalPlatform.Api.Infrastructure;
+using RentalPlatform.Identity.Contracts;
 using RentalPlatform.Moderation.Application;
 using RentalPlatform.Moderation.Domain;
 
@@ -17,6 +18,12 @@ internal static class ModerationEndpoints
             .WithTags("Moderation")
             .RequireAuthorization()
             .RequireRateLimiting(RateLimiting.WritesPolicy);
+
+        // Anonymous too: visitors get the public notes, the owner also "owner" notes, moderators all of them.
+        app.MapGet("/api/listings/{id:guid}/notes", async (Guid id, ClaimsPrincipal user, ListingNotesHandler handler, CancellationToken ct) =>
+                TypedResults.Ok(await handler.HandleAsync(
+                    id, user.Identity?.IsAuthenticated == true ? user.GetUserId() : null, user.IsInRole(Roles.Moderator), ct)))
+            .WithTags("Moderation");
 
         var moderation = app.MapGroup("/api/moderation").WithTags("Moderation").RequireAuthorization(ModeratorPolicy);
 
@@ -44,6 +51,13 @@ internal static class ModerationEndpoints
             (await handler.HandleAsync(user.GetUserId(), id, request.Reason, ct)).ToHttp(_ => TypedResults.NoContent()));
 
         moderation.MapPost("/listings/{id:guid}/restore", async (Guid id, ClaimsPrincipal user, RestoreListingHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, ct)).ToHttp(_ => TypedResults.NoContent()));
+
+        moderation.MapPost("/listings/{id:guid}/notes", async (
+                Guid id, WriteNoteRequest request, ClaimsPrincipal user, AddNoteHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), id, request, ct)).ToHttp(n => TypedResults.Created($"/api/listings/{id}/notes", n)));
+
+        moderation.MapDelete("/notes/{id:guid}", async (Guid id, ClaimsPrincipal user, DeleteNoteHandler handler, CancellationToken ct) =>
             (await handler.HandleAsync(user.GetUserId(), id, ct)).ToHttp(_ => TypedResults.NoContent()));
 
         moderation.MapGet("/log", async (AdminLogHandler handler, CancellationToken ct) => TypedResults.Ok(await handler.HandleAsync(ct)));

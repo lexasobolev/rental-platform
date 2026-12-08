@@ -36,6 +36,10 @@ public static class ModerationModuleRegistration
         services.AddScoped<DeleteListingHandler>();
         services.AddScoped<RestoreListingHandler>();
         services.AddScoped<AdminLogHandler>();
+        services.AddScoped<IAdminNotes, AdminNotes>();
+        services.AddScoped<ListingNotesHandler>();
+        services.AddScoped<AddNoteHandler>();
+        services.AddScoped<DeleteNoteHandler>();
         return services;
     }
 }
