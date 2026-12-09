@@ -278,7 +278,8 @@ export default function SearchPage() {
         <section className="-mx-4 -mt-6 space-y-5 bg-teal-800 px-4 py-10 text-white sm:px-8">
           <h1 className="max-w-3xl text-4xl font-extrabold leading-tight sm:text-6xl">A home on the island, not a room for the night.</h1>
           <p className="max-w-2xl text-lg text-teal-100">Monthly rentals on Koh Phangan, Samui and Tao. Tell us what you need, in any language.</p>
-          <div className="max-w-3xl text-slate-900">
+          {/* The search box's light tint turns murky on the dark hero, so it gets a solid white card here. */}
+          <div className="max-w-3xl text-slate-900 [&>div]:border-white [&>div]:bg-white">
             <SmartSearch onApply={applySmart} />
           </div>
         </section>
