@@ -18,6 +18,11 @@ internal static class ListingsEndpoints
         listings.MapGet("/", async ([AsParameters] SearchParameters query, SearchListingsHandler handler, CancellationToken ct) =>
             (await handler.HandleAsync(query, ct)).ToHttp());
 
+        // Smart search: free text → filters for GET /api/listings.
+        listings.MapGet("/interpret", async (string? q, InterpretSearchHandler handler, CancellationToken ct) =>
+                (await handler.HandleAsync(q, ct)).ToHttp())
+            .RequireRateLimiting(RateLimiting.SmartSearchPolicy);
+
         listings.MapGet("/map", async ([AsParameters] SearchParameters query, MapPinsHandler handler, CancellationToken ct) =>
             (await handler.HandleAsync(query, ct)).ToHttp());
 

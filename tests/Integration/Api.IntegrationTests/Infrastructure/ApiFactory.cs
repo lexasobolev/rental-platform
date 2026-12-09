@@ -58,6 +58,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Messaging:PhotoRoot", Path.Combine(Path.GetTempPath(), "rental-tests", Guid.NewGuid().ToString("N")));
         builder.UseSetting("RateLimits:AuthPerMinute", "10000");
         builder.UseSetting("RateLimits:WritesPerMinute", "10000");
+        builder.UseSetting("RateLimits:SmartSearchPerMinute", "10000");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailTransport>();
