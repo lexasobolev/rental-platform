@@ -12,6 +12,9 @@ public sealed class ListingsModuleOptions
 {
     /// <summary>Folder for uploaded photos (local storage, ADR-005).</summary>
     public string PhotoRoot { get; set; } = Path.Combine("data", "photos");
+
+    /// <summary>"Listings:Ai": the language model behind smart search (optional).</summary>
+    public SmartSearchOptions Ai { get; set; } = new();
 }
 
 public sealed class ListingsModuleDatabase(ListingsDbContext db) : IModuleDatabase
@@ -53,6 +56,10 @@ public static class ListingsModuleRegistration
         services.AddScoped<AddFavoriteHandler>();
         services.AddScoped<RemoveFavoriteHandler>();
         services.AddScoped<MyFavoritesHandler>();
+
+        services.AddSingleton(options.Ai);
+        services.AddHttpClient<IQueryInterpreter, ClaudeQueryInterpreter>(c => c.Timeout = TimeSpan.FromSeconds(8));
+        services.AddScoped<InterpretSearchHandler>();
         return services;
     }
 }

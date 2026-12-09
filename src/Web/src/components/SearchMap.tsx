@@ -11,12 +11,14 @@ interface Props {
   pins: MapPin[];
   /** "west,south,east,north" to start from instead of the whole gulf (e.g. restored from the address bar). */
   initialBounds?: string | null;
+  /** "west,south,east,north" to move the map to whenever it changes (e.g. a place named in smart search). */
+  fitTo?: string | null;
   onBoundsChange: (bbox: string) => void;
   onPinClick: (id: string) => void;
 }
 
 /** Map with clustered price pins; reports the visible area so the list can follow it. */
-export function SearchMap({ pins, initialBounds, onBoundsChange, onPinClick }: Props) {
+export function SearchMap({ pins, initialBounds, fitTo, onBoundsChange, onPinClick }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const startBounds = useRef(initialBounds);
   const map = useRef<maplibregl.Map | null>(null);
@@ -81,6 +83,11 @@ export function SearchMap({ pins, initialBounds, onBoundsChange, onPinClick }: P
 
     return () => m.remove();
   }, []);
+
+  useEffect(() => {
+    const b = fitTo?.split(",").map(Number);
+    if (map.current && b?.length === 4 && b.every(Number.isFinite)) map.current.fitBounds([b[0], b[1], b[2], b[3]], { duration: 800 });
+  }, [fitTo]);
 
   useEffect(() => {
     const source = map.current?.getSource("pins") as GeoJSONSource | undefined;
