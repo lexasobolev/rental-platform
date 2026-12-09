@@ -74,6 +74,29 @@ public class SearchTests(ApiFactory factory)
         result!.Items.Single().Id.ShouldBe(monthly);
     }
 
+    private sealed record WifiCard(Guid Id, int? WifiSpeedMbps);
+
+    private sealed record WifiPage(WifiCard[] Items);
+
+    [Fact]
+    public async Task Search_FiltersByMinimumWifiSpeed_AndCardsShowTheSpeed()
+    {
+        var owner = await TestUsers.CreateAsync(factory);
+        using var anonymous = factory.CreateClient();
+        var area = PrivateArea();
+        var fast = await TestListings.CreateActiveAsync(owner.Client, TestListings.Input(latitude: area.Lat, longitude: area.Lon));
+        await TestListings.CreateActiveAsync(
+            owner.Client, TestListings.Input(latitude: area.Lat, longitude: area.Lon, amenities: ["AirConditioning"]));
+
+        var all = await anonymous.GetFromJsonAsync<WifiPage>($"/api/listings?bbox={area.Bbox}");
+        var fastOnly = await anonymous.GetFromJsonAsync<WifiPage>($"/api/listings?bbox={area.Bbox}&wifiMin=100");
+
+        all!.Items.Length.ShouldBe(2);
+        fastOnly!.Items.Single().Id.ShouldBe(fast);
+        fastOnly.Items.Single().WifiSpeedMbps.ShouldBe(200);
+        (await anonymous.GetAsync(new Uri("/api/listings?wifiMin=-1", UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Edits_AreVisibleInSearchImmediately()
     {

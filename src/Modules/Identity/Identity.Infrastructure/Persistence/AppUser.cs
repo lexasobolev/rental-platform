@@ -9,6 +9,9 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public string PreferredLanguage { get; set; } = "en";
 
+    /// <summary>One of <see cref="Domain.InterfaceStyles"/>.</summary>
+    public string InterfaceStyle { get; set; } = Domain.InterfaceStyles.Lagoon;
+
     public bool EmailNotifications { get; set; } = true;
 
     public bool LineNotifications { get; set; }

@@ -22,5 +22,9 @@ internal static class IdentityEndpoints
 
         me.MapPut("/", async (ClaimsPrincipal user, UpdateProfileCommand command, UpdateProfileHandler handler, CancellationToken ct) =>
             (await handler.HandleAsync(user.GetUserId(), command, ct)).ToHttp());
+
+        me.MapPut("/interface-style", async (
+                ClaimsPrincipal user, SetInterfaceStyleCommand command, SetInterfaceStyleHandler handler, CancellationToken ct) =>
+            (await handler.HandleAsync(user.GetUserId(), command, ct)).ToHttp());
     }
 }

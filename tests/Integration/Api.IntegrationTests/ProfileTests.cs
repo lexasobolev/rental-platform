@@ -82,4 +82,19 @@ public class ProfileTests(ApiFactory factory)
         asBoris!.Id.ShouldBe(boris.Id);
         asBoris.Email.ShouldNotBe(anna.Email);
     }
+
+    private sealed record StyleProfile(string InterfaceStyle);
+
+    [Fact]
+    public async Task InterfaceStyle_DefaultsToLagoon_CanBeChanged_AndIsValidated()
+    {
+        var user = await TestUsers.CreateAsync(factory);
+
+        (await user.Client.GetFromJsonAsync<StyleProfile>("/api/me"))!.InterfaceStyle.ShouldBe("lagoon");
+        var set = await user.Client.PutAsJsonAsync("/api/me/interface-style", new { style = "Nomad" });
+        set.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await set.Content.ReadFromJsonAsync<StyleProfile>())!.InterfaceStyle.ShouldBe("nomad");
+        (await user.Client.GetFromJsonAsync<StyleProfile>("/api/me"))!.InterfaceStyle.ShouldBe("nomad");
+        (await user.Client.PutAsJsonAsync("/api/me/interface-style", new { style = "neon" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
 }

@@ -28,7 +28,8 @@ public sealed record SearchParameters(
     int? Page = null,
     int? PageSize = null,
     bool? Pets = null,
-    DateOnly? MoveIn = null);
+    DateOnly? MoveIn = null,
+    int? WifiMin = null);
 
 /// <summary>Validated search filters. Only active listings are ever searched.</summary>
 public sealed record SearchCriteria(
@@ -44,7 +45,8 @@ public sealed record SearchCriteria(
     int Page,
     int PageSize,
     bool PetsWelcome = false,
-    DateOnly? MoveIn = null)
+    DateOnly? MoveIn = null,
+    int? WifiMinMbps = null)
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 50;
@@ -114,13 +116,13 @@ public sealed record SearchCriteria(
             return AppError.Validation("Price range is invalid.");
         }
 
-        if (p.StayMonths is < 1 || p.BedroomsMin is < 0)
+        if (p.StayMonths is < 1 || p.BedroomsMin is < 0 || p.WifiMin is < 0)
         {
-            return AppError.Validation("stayMonths must be ≥ 1 and bedroomsMin ≥ 0.");
+            return AppError.Validation("stayMonths must be ≥ 1, bedroomsMin and wifiMin ≥ 0.");
         }
 
         return Result.Success(new SearchCriteria(
-            island, type, p.PriceMin, p.PriceMax, p.StayMonths, p.BedroomsMin, amenities, area, sort, page, pageSize, p.Pets == true, p.MoveIn));
+            island, type, p.PriceMin, p.PriceMax, p.StayMonths, p.BedroomsMin, amenities, area, sort, page, pageSize, p.Pets == true, p.MoveIn, p.WifiMin is > 0 ? p.WifiMin : null));
     }
 
     private static BoundingBox? ParseBox(string value)

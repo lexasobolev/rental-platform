@@ -54,6 +54,7 @@ public static class IdentityModuleRegistration
         services.AddScoped<IModuleDatabase, IdentityModuleDatabase>();
         services.AddScoped<GetProfileHandler>();
         services.AddScoped<UpdateProfileHandler>();
+        services.AddScoped<SetInterfaceStyleHandler>();
         return services;
     }
 }
