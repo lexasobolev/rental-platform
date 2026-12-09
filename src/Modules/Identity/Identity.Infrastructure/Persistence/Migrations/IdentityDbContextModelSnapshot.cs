@@ -190,6 +190,13 @@ namespace RentalPlatform.Identity.Infrastructure.Persistence.Migrations
                     b.Property<bool>("EmailNotifications")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("InterfaceStyle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("lagoon");
+
                     b.Property<bool>("LineNotifications")
                         .HasColumnType("boolean");
 
