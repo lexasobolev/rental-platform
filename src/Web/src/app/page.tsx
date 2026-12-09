@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ListingCardView } from "@/components/ListingCardView";
+import { CompareTray, PhotoGrid, ResultsTable } from "@/components/search/ResultViews";
+import { useTheme } from "@/lib/theme";
 import { ErrorText, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
 import { AMENITIES, ISLANDS, PROPERTY_TYPES, label, plural, type ListingCard, type MapPin, type Page } from "@/lib/types";
@@ -23,6 +25,7 @@ interface Filters {
   sort: string;
   pets: boolean;
   moveIn: string;
+  wifiMin: string;
 }
 
 const emptyFilters: Filters = {
@@ -36,9 +39,10 @@ const emptyFilters: Filters = {
   sort: "newest",
   pets: false,
   moveIn: "",
+  wifiMin: "",
 };
 
-const TEXT_KEYS = ["island", "type", "priceMin", "priceMax", "stayMonths", "bedroomsMin", "sort", "moveIn"] as const;
+const TEXT_KEYS = ["island", "type", "priceMin", "priceMax", "stayMonths", "bedroomsMin", "sort", "moveIn", "wifiMin"] as const;
 
 /** Filters live in the address bar, so a search can be bookmarked, shared and restored with Back. */
 function filtersFromUrl(): Filters {
@@ -76,6 +80,13 @@ export default function SearchPage() {
   const [pins, setPins] = useState<MapPin[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [fitTo, setFitTo] = useState<string | null>(null);
+  const { style } = useTheme();
+  // "notes" and "nomad" show the map on demand; "lagoon" always has it beside the results.
+  const [showMap, setShowMap] = useState(false);
+  const [compare, setCompare] = useState<ListingCard[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const toggleCompare = (l: ListingCard) =>
+    setCompare((c) => (c.some((x) => x.id === l.id) ? c.filter((x) => x.id !== l.id) : c.length < 3 ? [...c, l] : c));
 
   // Read filters from the address bar after hydration (the server render has no URL query).
   useEffect(() => {
@@ -151,101 +162,181 @@ export default function SearchPage() {
 
   const pages = result ? Math.max(1, Math.ceil(result.totalCount / result.pageSize)) : 1;
 
+  const filterControls = (
+    <>
+      <select className={inputClass} value={filters.island} onChange={(e) => update({ island: e.target.value })} aria-label="Island">
+        <option value="">All islands</option>
+        {ISLANDS.map((i) => (
+          <option key={i} value={i}>
+            {label(i)}
+          </option>
+        ))}
+      </select>
+      <select className={inputClass} value={filters.type} onChange={(e) => update({ type: e.target.value })} aria-label="Property type">
+        <option value="">Any type</option>
+        {PROPERTY_TYPES.map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </select>
+      <div className="flex gap-2">
+        <input className={`${inputClass} w-full`} placeholder="Min ฿" inputMode="numeric" value={filters.priceMin} onChange={(e) => update({ priceMin: e.target.value })} />
+        <input className={`${inputClass} w-full`} placeholder="Max ฿" inputMode="numeric" value={filters.priceMax} onChange={(e) => update({ priceMax: e.target.value })} />
+      </div>
+      <div className="flex gap-2">
+        <input className={`${inputClass} w-full`} placeholder="Stay, months" inputMode="numeric" value={filters.stayMonths} onChange={(e) => update({ stayMonths: e.target.value })} />
+        <input className={`${inputClass} w-full`} placeholder="Bedrooms ≥" inputMode="numeric" value={filters.bedroomsMin} onChange={(e) => update({ bedroomsMin: e.target.value })} />
+      </div>
+      <select className={inputClass} value={filters.wifiMin} onChange={(e) => update({ wifiMin: e.target.value })} aria-label="Minimum Wi-Fi speed">
+        <option value="">Any Wi-Fi speed</option>
+        <option value="20">Wi-Fi 20+ Mbps</option>
+        <option value="50">Wi-Fi 50+ Mbps</option>
+        <option value="100">Wi-Fi 100+ Mbps</option>
+      </select>
+      <label className="flex flex-col gap-1">
+        <span className="text-slate-600">Move-in date</span>
+        <input type="date" className={inputClass} value={filters.moveIn} onChange={(e) => update({ moveIn: e.target.value })} />
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" aria-label="Pets welcome" checked={filters.pets} onChange={(e) => update({ pets: e.target.checked })} />
+        Coming with a pet
+      </label>
+      <fieldset className="grid grid-cols-2 gap-1">
+        {AMENITIES.map((a) => (
+          <label key={a} className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              aria-label={label(a)}
+              checked={filters.amenities.includes(a)}
+              onChange={(e) =>
+                update({ amenities: e.target.checked ? [...filters.amenities, a] : filters.amenities.filter((x) => x !== a) })
+              }
+            />
+            {label(a)}
+          </label>
+        ))}
+      </fieldset>
+      <select className={inputClass} value={filters.sort} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort">
+        <option value="newest">Newest first</option>
+        <option value="price_asc">Price: low to high</option>
+        <option value="price_desc">Price: high to low</option>
+      </select>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" aria-label="Only show listings in the map area" checked={followMap} onChange={(e) => { setFollowMap(e.target.checked); setPage(1); }} />
+        Only in the visible map area
+      </label>
+      <button className="text-teal-700 underline" onClick={() => update(emptyFilters)}>
+        Reset filters
+      </button>
+    </>
+  );
+
+  const status = (
+    <>
+      <ErrorText error={error} />
+      <p className="text-sm text-slate-600">{result ? plural(result.totalCount, "listing") : "Loading…"}</p>
+      {result?.totalCount === 0 && (
+        <p className="rounded bg-slate-100 p-3 text-sm">
+          Nothing matches.{" "}
+          {followMap ? "You are searching only in the visible map area — zoom out or untick “Only in the visible map area”." : "Try removing a filter."}
+        </p>
+      )}
+    </>
+  );
+
+  const pager = (
+    <>
+      {pages > 1 && (
+        <div className="flex items-center gap-2 text-sm">
+          <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="disabled:opacity-40">
+            ← Prev
+          </button>
+          <span>
+            {page} / {pages}
+          </span>
+          <button disabled={page >= pages} onClick={() => setPage(page + 1)} className="disabled:opacity-40">
+            Next →
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  const map = <SearchMap pins={pins} initialBounds={initialArea} fitTo={fitTo} onBoundsChange={onBoundsChange} onPinClick={onPinClick} />;
+  const items = result?.items ?? [];
+  const mapToggle = (
+    <button type="button" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium" onClick={() => setShowMap(!showMap)}>
+      {showMap ? "Hide map" : "Show map"}
+    </button>
+  );
+
+  // Island Notes: a magazine-like front with the smart search as the hero, big photos, filters and map on demand.
+  if (style === "notes") {
+    return (
+      <div className="space-y-6">
+        <section className="-mx-4 -mt-6 space-y-5 bg-teal-800 px-4 py-10 text-white sm:px-8">
+          <h1 className="max-w-3xl text-4xl font-extrabold leading-tight sm:text-6xl">A home on the island, not a room for the night.</h1>
+          <p className="max-w-2xl text-lg text-teal-100">Monthly rentals on Koh Phangan, Samui and Tao. Tell us what you need, in any language.</p>
+          <div className="max-w-3xl text-slate-900">
+            <SmartSearch onApply={applySmart} />
+          </div>
+        </section>
+        <div className="flex flex-wrap items-center gap-3">
+          <details className="group">
+            <summary className="cursor-pointer rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium">Filters</summary>
+            <div className="mt-3 grid max-w-3xl gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">{filterControls}</div>
+          </details>
+          {mapToggle}
+        </div>
+        {showMap && <section className="h-[60vh] overflow-hidden rounded-2xl">{map}</section>}
+        {status}
+        <PhotoGrid items={items} />
+        {pager}
+      </div>
+    );
+  }
+
+  // Nomad: dense facts in a table with a compare tray, filters always visible on the left.
+  if (style === "nomad") {
+    return (
+      <div className="space-y-4">
+        <SmartSearch onApply={applySmart} />
+        <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+          <aside className="space-y-3 text-sm">
+            <h1 className="text-lg font-bold">Filters</h1>
+            {filterControls}
+          </aside>
+          <section className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="mr-auto">{status}</div>
+              {mapToggle}
+            </div>
+            {showMap && <section className="h-[50vh] overflow-hidden rounded-xl">{map}</section>}
+            <ResultsTable items={items} selected={compare} toggle={toggleCompare} />
+            {pager}
+          </section>
+        </div>
+        <CompareTray selected={compare} toggle={toggleCompare} open={compareOpen} setOpen={setCompareOpen} />
+      </div>
+    );
+  }
+
+  // Lagoon (default): filters, results and the map side by side.
   return (
     <div className="space-y-4">
       <SmartSearch onApply={applySmart} />
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr_1fr]">
         <aside className="space-y-3 text-sm">
           <h1 className="text-lg font-semibold">Monthly rentals</h1>
-          <select className={inputClass} value={filters.island} onChange={(e) => update({ island: e.target.value })} aria-label="Island">
-            <option value="">All islands</option>
-            {ISLANDS.map((i) => (
-              <option key={i} value={i}>
-                {label(i)}
-              </option>
-            ))}
-          </select>
-          <select className={inputClass} value={filters.type} onChange={(e) => update({ type: e.target.value })} aria-label="Property type">
-            <option value="">Any type</option>
-            {PROPERTY_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          <div className="flex gap-2">
-            <input className={`${inputClass} w-full`} placeholder="Min ฿" inputMode="numeric" value={filters.priceMin} onChange={(e) => update({ priceMin: e.target.value })} />
-            <input className={`${inputClass} w-full`} placeholder="Max ฿" inputMode="numeric" value={filters.priceMax} onChange={(e) => update({ priceMax: e.target.value })} />
-          </div>
-          <div className="flex gap-2">
-            <input className={`${inputClass} w-full`} placeholder="Stay, months" inputMode="numeric" value={filters.stayMonths} onChange={(e) => update({ stayMonths: e.target.value })} />
-            <input className={`${inputClass} w-full`} placeholder="Bedrooms ≥" inputMode="numeric" value={filters.bedroomsMin} onChange={(e) => update({ bedroomsMin: e.target.value })} />
-          </div>
-          <label className="flex flex-col gap-1">
-            <span className="text-slate-600">Move-in date</span>
-            <input type="date" className={inputClass} value={filters.moveIn} onChange={(e) => update({ moveIn: e.target.value })} />
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" aria-label="Pets welcome" checked={filters.pets} onChange={(e) => update({ pets: e.target.checked })} />
-            Coming with a pet
-          </label>
-          <fieldset className="grid grid-cols-2 gap-1">
-            {AMENITIES.map((a) => (
-              <label key={a} className="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  aria-label={label(a)}
-                  checked={filters.amenities.includes(a)}
-                  onChange={(e) =>
-                    update({ amenities: e.target.checked ? [...filters.amenities, a] : filters.amenities.filter((x) => x !== a) })
-                  }
-                />
-                {label(a)}
-              </label>
-            ))}
-          </fieldset>
-          <select className={inputClass} value={filters.sort} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort">
-            <option value="newest">Newest first</option>
-            <option value="price_asc">Price: low to high</option>
-            <option value="price_desc">Price: high to low</option>
-          </select>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" aria-label="Only show listings in the map area" checked={followMap} onChange={(e) => { setFollowMap(e.target.checked); setPage(1); }} />
-            Only in the visible map area
-          </label>
-          <button className="text-teal-700 underline" onClick={() => update(emptyFilters)}>
-            Reset filters
-          </button>
+          {filterControls}
         </aside>
-
         <section className="space-y-2">
-          <ErrorText error={error} />
-          <p className="text-sm text-slate-600">{result ? plural(result.totalCount, "listing") : "Loading…"}</p>
-          {result?.totalCount === 0 && (
-            <p className="rounded bg-slate-100 p-3 text-sm">
-              Nothing matches.{" "}
-              {followMap ? "You are searching only in the visible map area — zoom out or untick “Only in the visible map area”." : "Try removing a filter."}
-            </p>
-          )}
-          {result?.items.map((l) => <ListingCardView key={l.id} listing={l} />)}
-          {pages > 1 && (
-            <div className="flex items-center gap-2 text-sm">
-              <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="disabled:opacity-40">
-                ← Prev
-              </button>
-              <span>
-                {page} / {pages}
-              </span>
-              <button disabled={page >= pages} onClick={() => setPage(page + 1)} className="disabled:opacity-40">
-                Next →
-              </button>
-            </div>
-          )}
+          {status}
+          {items.map((l) => <ListingCardView key={l.id} listing={l} />)}
+          {pager}
         </section>
-
-        <section className="h-[70vh] lg:sticky lg:top-4">
-          <SearchMap pins={pins} initialBounds={initialArea} fitTo={fitTo} onBoundsChange={onBoundsChange} onPinClick={onPinClick} />
-        </section>
+        <section className="h-[70vh] lg:sticky lg:top-4">{map}</section>
       </div>
     </div>
   );
