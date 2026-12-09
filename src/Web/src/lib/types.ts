@@ -40,6 +40,8 @@ export interface ListingCard {
   petPolicy: PetPolicy;
   availableFrom: string | null;
   previousPriceMonthThb: number | null;
+  /** Measured speed, when the owner gave one. */
+  wifiSpeedMbps: number | null;
 }
 
 export interface Photo {
