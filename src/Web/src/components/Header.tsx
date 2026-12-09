@@ -65,9 +65,9 @@ export function Header() {
   };
 
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="site-header border-b border-slate-200 bg-white">
       <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
-        <Link href="/" className="mr-auto text-lg font-semibold text-teal-700">
+        <Link href="/" className="site-logo mr-auto text-lg font-semibold text-teal-700">
           Island Rentals
         </Link>
         {loading ? null : user ? (

@@ -1,0 +1,86 @@
+/*
+ * The site's three looks (E14-2). Components keep their Tailwind classes; each theme re-points the
+ * palette variables Tailwind v4 reads (teal = accent, slate = neutrals) and the fonts. The <html>
+ * element carries data-theme, set before paint from localStorage and then from the user's profile.
+ */
+
+:root {
+  --font-heading: var(--font-sans);
+}
+
+[data-theme="lagoon"] {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --color-slate-50: #f6fafa;
+}
+
+[data-theme="notes"] {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-heading: "Bricolage Grotesque", var(--font-sans);
+  --color-teal-50: #eef4f0;
+  --color-teal-100: #d6e6dc;
+  --color-teal-200: #aecdb9;
+  --color-teal-300: #7fae91;
+  --color-teal-400: #4f8a69;
+  --color-teal-500: #2f6b4f;
+  --color-teal-600: #1f563f;
+  --color-teal-700: #174634;
+  --color-teal-800: #143a2e;
+  --color-teal-900: #0e2921;
+  --color-slate-50: #ffffff;
+  --header-bg: #143a2e;
+  --header-fg: #f4f1e8;
+}
+
+[data-theme="nomad"] {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-heading: "Space Grotesk", var(--font-sans);
+  --color-teal-50: #eef2ff;
+  --color-teal-100: #dce4fd;
+  --color-teal-200: #bccbfb;
+  --color-teal-300: #93aaf6;
+  --color-teal-400: #6a87ee;
+  --color-teal-500: #4767e2;
+  --color-teal-600: #3355d6;
+  --color-teal-700: #2448c9;
+  --color-teal-800: #1d3aa3;
+  --color-teal-900: #182f80;
+  --color-slate-50: #f4f5f7;
+  --header-bg: #16181d;
+  --header-fg: #ffffff;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+h1,
+h2 {
+  font-family: var(--font-heading);
+}
+
+/* Dark headers in "notes" and "nomad"; links and muted text inherit the light colour there. */
+[data-theme="notes"] .site-header,
+[data-theme="nomad"] .site-header {
+  background: var(--header-bg);
+  border-color: transparent;
+  color: var(--header-fg);
+}
+
+[data-theme="notes"] .site-header a,
+[data-theme="nomad"] .site-header a,
+[data-theme="notes"] .site-header button,
+[data-theme="nomad"] .site-header button {
+  color: inherit;
+}
+
+[data-theme="notes"] .site-header .site-logo {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  text-transform: lowercase;
+  color: var(--header-fg);
+}
+
+[data-theme="nomad"] .site-header .site-logo {
+  font-family: var(--font-heading);
+  color: var(--header-fg);
+}

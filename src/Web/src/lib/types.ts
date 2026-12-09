@@ -173,7 +173,17 @@ export interface Profile {
   lineNotifications: boolean;
   lineUserId: string | null;
   isModerator: boolean;
+  interfaceStyle: InterfaceStyle;
 }
+
+/** The site's three looks (see app/themes.css). */
+export type InterfaceStyle = "lagoon" | "notes" | "nomad";
+
+export const INTERFACE_STYLES: { value: InterfaceStyle; name: string; description: string; swatches: string[] }[] = [
+  { value: "lagoon", name: "Lagoon", description: "Light and airy, the map next to the results.", swatches: ["#0f766e", "#f6fafa", "#0f172a"] },
+  { value: "notes", name: "Island Notes", description: "Magazine style: big photos and picks by area.", swatches: ["#143a2e", "#e0573a", "#ffffff"] },
+  { value: "nomad", name: "Nomad", description: "Dense facts in a table, made for comparing.", swatches: ["#16181d", "#2448c9", "#f4f5f7"] },
+];
 
 export interface Message {
   id: string;
