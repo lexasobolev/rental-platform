@@ -39,7 +39,8 @@ public class SmartSearchTests
     {
         var i = KeywordInterpreter.Interpret("something quiet", Today);
 
-        i.ShouldBe(new SearchIntent(Amenities: []), $"{i}");
+        (i with { Amenities = null }).ShouldBe(new SearchIntent());
+        i.Amenities.ShouldBeEmpty();
     }
 
     [Fact]

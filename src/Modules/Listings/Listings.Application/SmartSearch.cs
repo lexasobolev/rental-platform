@@ -150,7 +150,7 @@ public static partial class KeywordInterpreter
     private static readonly (string Pattern, string Value)[] AmenityWords =
     [
         ("pool|бассейн", "Pool"), ("wi-?fi|internet|интернет|вайфай", "Wifi"), ("\\ba/?c\\b|air ?con|кондиц", "AirConditioning"),
-        ("sea ?view|ocean view|вид на море", "SeaView"), ("kitchen|кухн", "Kitchen"), ("washing|washer|стиральн", "WashingMachine"),
+        ("sea ?view|ocean view|вид\\w* на мор", "SeaView"), ("kitchen|кухн", "Kitchen"), ("washing|washer|стиральн", "WashingMachine"),
         ("parking|парков", "Parking"), ("workspace|desk|office|рабоч", "Workspace"),
     ];
 
