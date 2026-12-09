@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { buttonClass, ErrorText, inputClass, secondaryButtonClass, Toast } from "@/components/ui";
 import { api, del, post } from "@/lib/api";
@@ -13,8 +14,9 @@ const VISIBILITY: Record<NoteVisibility, string> = {
 };
 
 /** Moderator tools on a listing page: delete/restore with a reason and notes with a chosen audience. */
-export function ListingAdminPanel({ listingId }: { listingId: string }) {
+export function ListingAdminPanel({ listingId, onChanged }: { listingId: string; onChanged?: () => void }) {
   const { user } = useAuth();
+  const router = useRouter();
   const [listing, setListing] = useState<ListingView | null>(null);
   const [notes, setNotes] = useState<AdminNote[]>([]);
   const [reason, setReason] = useState("");
@@ -49,6 +51,9 @@ export function ListingAdminPanel({ listingId }: { listingId: string }) {
       await action();
       setToast(done);
       await load();
+      // The rest of the page (public view or the hidden-listing view) must follow: deleted, restored, notes changed.
+      if (onChanged) onChanged();
+      else router.refresh();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -108,6 +113,7 @@ export function ListingAdminPanel({ listingId }: { listingId: string }) {
             </div>
             <button
               className="text-xs text-rose-700 underline"
+              aria-label={`Delete note: ${n.text.slice(0, 40)}`}
               disabled={busy}
               onClick={() => {
                 if (window.confirm("Delete this note?")) void run(() => del(`/api/moderation/notes/${n.id}`), "Note deleted.");
@@ -121,7 +127,11 @@ export function ListingAdminPanel({ listingId }: { listingId: string }) {
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(() => post(`/api/moderation/listings/${listingId}/notes`, { text, visibility }), "Note added.").then(() => setText(""));
+            void run(() => post(`/api/moderation/listings/${listingId}/notes`, { text, visibility }), "Note added.").then(() => {
+              setText("");
+              // Back to the safest audience, so the next internal remark is not published by accident.
+              setVisibility("Internal");
+            });
           }}
         >
           <textarea

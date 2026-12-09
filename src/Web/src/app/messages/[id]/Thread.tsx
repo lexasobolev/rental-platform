@@ -108,7 +108,7 @@ export function Thread({ id }: { id: string }) {
   return (
     <>
       <header className="flex items-center gap-3 border-b border-slate-200 px-3 py-2">
-        <Link href="/messages" className="text-teal-700 md:hidden" aria-label="All conversations">
+        <Link href="/messages" className="-ml-2 px-3 py-2 text-xl text-teal-700 md:hidden" aria-label="All conversations">
           ←
         </Link>
         {about ? (
@@ -134,7 +134,13 @@ export function Thread({ id }: { id: string }) {
                 {m.photoUrl && (
                   <a href={m.photoUrl} target="_blank" rel="noreferrer">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.photoUrl} alt={m.text || "Photo"} className="mb-1 max-h-64 rounded" />
+                    <img
+                      src={m.photoUrl}
+                      alt={m.text || "Photo"}
+                      className="mb-1 max-h-64 rounded"
+                      // The photo's height is unknown until it loads; scroll again so the newest message stays in view.
+                      onLoad={() => bottom.current?.scrollIntoView()}
+                    />
                   </a>
                 )}
                 {m.text && <p className="whitespace-pre-line">{m.text}</p>}

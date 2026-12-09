@@ -29,7 +29,7 @@ const ChatContext = createContext<ChatContextValue | null>(null);
 
 const TYPING_THROTTLE_MS = 3_000;
 
-export const preview = (m: Message) => (m.photoUrl && !m.text ? "📷 Photo" : m.text);
+export const preview = (m: Message) => (m.photoUrl ? `📷 ${m.text || "Photo"}` : m.text);
 
 /**
  * One SignalR connection and the conversation list for the whole messenger (list and open thread),
