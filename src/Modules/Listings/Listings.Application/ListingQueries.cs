@@ -20,7 +20,8 @@ public sealed record ListingCard(
     ListingStatus Status,
     PetPolicy PetPolicy,
     DateOnly? AvailableFrom,
-    decimal? PreviousPriceMonthThb);
+    decimal? PreviousPriceMonthThb,
+    int? WifiSpeedMbps = null);
 
 /// <summary>Public facts about the owner shown on the listing page.</summary>
 public sealed record OwnerCard(Guid Id, string Name, DateTimeOffset MemberSince, int ActiveListings);

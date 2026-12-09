@@ -14,7 +14,10 @@ public sealed record ProfileDto(
     bool EmailNotifications,
     bool LineNotifications,
     string? LineUserId,
-    bool IsModerator);
+    bool IsModerator,
+    string InterfaceStyle = InterfaceStyles.Lagoon);
+
+public sealed record SetInterfaceStyleCommand(string? Style);
 
 public sealed record UpdateProfileCommand(
     string? DisplayName,
@@ -30,6 +33,28 @@ public interface IProfileStore
     Task<ProfileDto?> GetAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<bool> SaveAsync(Guid userId, Profile profile, CancellationToken cancellationToken);
+
+    Task<bool> SetInterfaceStyleAsync(Guid userId, string style, CancellationToken cancellationToken);
+}
+
+public sealed class SetInterfaceStyleHandler(IProfileStore store)
+{
+    /// <summary>Saves which of the site's looks the user prefers, so it follows them to other devices.</summary>
+    public async Task<Result<ProfileDto>> HandleAsync(Guid userId, SetInterfaceStyleCommand command, CancellationToken cancellationToken)
+    {
+        var style = command.Style?.Trim().ToLowerInvariant();
+        if (style is null || !InterfaceStyles.All.Contains(style))
+        {
+            return AppError.Validation("Interface style must be one of: lagoon, notes, nomad.");
+        }
+
+        if (!await store.SetInterfaceStyleAsync(userId, style, cancellationToken))
+        {
+            return AppError.NotFound("User not found.");
+        }
+
+        return Result.Success((await store.GetAsync(userId, cancellationToken))!);
+    }
 }
 
 public sealed class GetProfileHandler(IProfileStore store)

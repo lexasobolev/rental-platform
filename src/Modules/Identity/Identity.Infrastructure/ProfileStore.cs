@@ -27,7 +27,20 @@ public sealed class ProfileStore(UserManager<AppUser> users) : IProfileStore
             user.EmailNotifications,
             user.LineNotifications,
             user.LineUserId,
-            await users.IsInRoleAsync(user, Roles.Moderator));
+            await users.IsInRoleAsync(user, Roles.Moderator),
+            user.InterfaceStyle);
+    }
+
+    public async Task<bool> SetInterfaceStyleAsync(Guid userId, string style, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return false;
+        }
+
+        user.InterfaceStyle = style;
+        return (await users.UpdateAsync(user)).Succeeded;
     }
 
     public async Task<bool> SaveAsync(Guid userId, Profile profile, CancellationToken cancellationToken)

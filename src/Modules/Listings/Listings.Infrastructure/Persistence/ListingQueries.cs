@@ -102,6 +102,11 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
             query = query.Where(l => (l.Details.Amenities & required) == required);
         }
 
+        if (c.WifiMinMbps is { } wifi)
+        {
+            query = query.Where(l => l.Details.WifiSpeedMbps >= wifi);
+        }
+
         if (c.PetsWelcome)
         {
             query = query.Where(l => l.Details.PetPolicy != PetPolicy.NotAllowed);
@@ -141,7 +146,8 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
             l.PublishedAt,
             l.Details.PetPolicy,
             l.Details.AvailableFrom,
-            l.PreviousPriceMonthThb));
+            l.PreviousPriceMonthThb,
+            l.Details.WifiSpeedMbps));
 
     internal sealed record CardRow(
         Guid Id,
@@ -160,7 +166,8 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
         DateTimeOffset? PublishedAt,
         PetPolicy PetPolicy,
         DateOnly? AvailableFrom,
-        decimal? PreviousPriceMonthThb)
+        decimal? PreviousPriceMonthThb,
+        int? WifiSpeedMbps)
     {
         public ListingCard ToCard() => new(
             Id,
@@ -177,6 +184,7 @@ public sealed class ListingQueries(ListingsDbContext db) : IListingQueries
             Status,
             PetPolicy,
             AvailableFrom,
-            PreviousPriceMonthThb);
+            PreviousPriceMonthThb,
+            WifiSpeedMbps);
     }
 }
