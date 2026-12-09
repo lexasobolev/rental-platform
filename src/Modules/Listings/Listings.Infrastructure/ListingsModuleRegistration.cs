@@ -53,6 +53,8 @@ public static class ListingsModuleRegistration
         services.AddScoped<AddFavoriteHandler>();
         services.AddScoped<RemoveFavoriteHandler>();
         services.AddScoped<MyFavoritesHandler>();
+        services.AddSingleton<IQueryInterpreter, NoLanguageModel>();
+        services.AddScoped<InterpretSearchHandler>();
         return services;
     }
 }

@@ -11,12 +11,16 @@ public sealed class RateLimitOptions
 
     /// <summary>Per user, for creating listings, messages, viewings and reports.</summary>
     public int WritesPerMinute { get; set; } = 30;
+
+    /// <summary>Per client IP, for smart search (each request may call a paid language model).</summary>
+    public int SmartSearchPerMinute { get; set; } = 10;
 }
 
 internal static class RateLimiting
 {
     public const string AuthPolicy = "auth";
     public const string WritesPolicy = "writes";
+    public const string SmartSearchPolicy = "smart-search";
 
     public static IServiceCollection AddPlatformRateLimiting(this IServiceCollection services, RateLimitOptions options)
     {
@@ -33,6 +37,10 @@ internal static class RateLimiting
                     ?? http.Connection.RemoteIpAddress?.ToString()
                     ?? "anonymous",
                 _ => Window(options.WritesPerMinute)));
+
+            limiter.AddPolicy(SmartSearchPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
+                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => Window(options.SmartSearchPerMinute)));
         });
         return services;
     }
