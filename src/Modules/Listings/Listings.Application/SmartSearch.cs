@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using RentalPlatform.Listings.Domain;
 using RentalPlatform.SharedKernel;
@@ -16,19 +17,45 @@ public sealed record SearchIntent(
     IReadOnlyList<string>? Amenities = null,
     bool? Pets = null,
     DateOnly? MoveIn = null,
-    string? Area = null);
+    string? Area = null)
+{
+    /// <summary>
+    /// Reads the JSON a language model returned, keeping only values the search understands
+    /// (unknown islands, types, amenities and areas are dropped rather than trusted).
+    /// </summary>
+    public static SearchIntent FromJson(JsonElement json)
+    {
+        string? Text(string name) => json.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        decimal? Number(string name) => json.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDecimal() : null;
+        string? Known<TEnum>(string? value)
+            where TEnum : struct, Enum => Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed) ? parsed.ToString() : null;
+
+        var amenities = json.TryGetProperty("amenities", out var list) && list.ValueKind == JsonValueKind.Array
+            ? list.EnumerateArray().Select(a => Known<Domain.Amenities>(a.GetString())).OfType<string>().Where(a => a is not ("None" or "PetsAllowed")).Distinct().ToList()
+            : [];
+        var pets = json.TryGetProperty("pets", out var p) && p.ValueKind is JsonValueKind.True ? true : (bool?)null;
+        DateOnly? moveIn = DateOnly.TryParseExact(Text("moveIn"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+        return new SearchIntent(
+            Known<Island>(Text("island")),
+            Known<PropertyType>(Text("type")),
+            Positive(Number("priceMin")),
+            Positive(Number("priceMax")),
+            (int?)Positive(Number("bedroomsMin")),
+            (int?)Positive(Number("stayMonths")),
+            amenities,
+            pets,
+            moveIn,
+            KnownAreas.Find(Text("area"))?.Name);
+    }
+
+    private static decimal? Positive(decimal? value) => value is > 0 ? decimal.Round(value.Value) : null;
+}
 
 /// <summary>Turns free text into a <see cref="SearchIntent"/>; returns null when it cannot (no key, timeout, bad answer).</summary>
 public interface IQueryInterpreter
 {
     Task<SearchIntent?> InterpretAsync(string text, DateOnly today, CancellationToken cancellationToken);
-}
-
-/// <summary>Used until a language model is wired in: always defers to the keyword rules.</summary>
-public sealed class NoLanguageModel : IQueryInterpreter
-{
-    public Task<SearchIntent?> InterpretAsync(string text, DateOnly today, CancellationToken cancellationToken) =>
-        Task.FromResult<SearchIntent?>(null);
 }
 
 /// <summary>Named places people search by; a match narrows the map to about 2–3 km around it.</summary>

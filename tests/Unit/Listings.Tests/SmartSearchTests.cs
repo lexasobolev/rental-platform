@@ -1,3 +1,4 @@
+using System.Text.Json;
 using RentalPlatform.Listings.Application;
 
 namespace RentalPlatform.Listings.Tests;
@@ -41,6 +42,26 @@ public class SmartSearchTests
 
         (i with { Amenities = null }).ShouldBe(new SearchIntent());
         i.Amenities.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ModelAnswer_KeepsOnlyKnownValues()
+    {
+        using var json = JsonDocument.Parse("""
+            { "island": "kohphangan", "type": "Castle", "priceMax": 25000.4, "bedroomsMin": -1,
+              "amenities": ["Wifi", "Helipad", "PetsAllowed"], "pets": true, "moveIn": "2027-02-01", "area": "srithanu" }
+            """);
+
+        var i = SearchIntent.FromJson(json.RootElement);
+
+        i.Island.ShouldBe("KohPhangan");
+        i.Type.ShouldBeNull();
+        i.PriceMax.ShouldBe(25000);
+        i.BedroomsMin.ShouldBeNull();
+        i.Amenities.ShouldBe(["Wifi"]);
+        i.Pets.ShouldBe(true);
+        i.MoveIn.ShouldBe(new DateOnly(2027, 2, 1));
+        i.Area.ShouldBe("Srithanu");
     }
 
     [Fact]

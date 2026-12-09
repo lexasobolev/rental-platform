@@ -59,6 +59,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimits:AuthPerMinute", "10000");
         builder.UseSetting("RateLimits:WritesPerMinute", "10000");
         builder.UseSetting("RateLimits:SmartSearchPerMinute", "10000");
+        builder.UseSetting("Listings:Ai:ApiKey", string.Empty);
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailTransport>();
