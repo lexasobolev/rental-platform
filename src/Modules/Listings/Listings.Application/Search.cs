@@ -145,7 +145,23 @@ public sealed record SearchCriteria(
         var box = new BoundingBox(numbers[0], numbers[1], numbers[2], numbers[3]);
         var valid = box.MinLongitude < box.MaxLongitude && box.MinLatitude < box.MaxLatitude
             && box.MinLatitude >= -90 && box.MaxLatitude <= 90 && box.MinLongitude >= -180 && box.MaxLongitude <= 180;
-        return valid ? box : null;
+        return valid ? AtLeastMinimumSize(box) : null;
+    }
+
+    /// <summary>
+    /// Smallest area a search may cover (about 1 km). Without it, shrinking the box around one listing step by step
+    /// would reveal its exact position, which the site only shows approximately (ApproximateLocation).
+    /// </summary>
+    public const double MinBoxDegrees = 0.01;
+
+    private static BoundingBox AtLeastMinimumSize(BoundingBox b)
+    {
+        static (double Min, double Max) Widen(double min, double max) =>
+            max - min >= MinBoxDegrees ? (min, max) : (((min + max) / 2) - (MinBoxDegrees / 2), ((min + max) / 2) + (MinBoxDegrees / 2));
+
+        var (minLon, maxLon) = Widen(b.MinLongitude, b.MaxLongitude);
+        var (minLat, maxLat) = Widen(b.MinLatitude, b.MaxLatitude);
+        return new BoundingBox(minLon, minLat, maxLon, maxLat);
     }
 }
 

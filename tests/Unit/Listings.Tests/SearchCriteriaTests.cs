@@ -83,4 +83,14 @@ public class SearchCriteriaTests
         AmenityList.FromFlags(flags).ShouldBe(new[] { Amenities.Wifi, Amenities.Pool });
         AmenityList.ToFlags(null).ShouldBe(Amenities.None);
     }
+
+    [Fact]
+    public void TinyBoxes_AreWidened_SoTheyCannotPinpointOneListing()
+    {
+        var c = SearchCriteria.Parse(new SearchParameters(Bbox: "99.9800,9.7000,99.9801,9.7001")).Value!;
+
+        (c.Area!.MaxLongitude - c.Area.MinLongitude).ShouldBe(SearchCriteria.MinBoxDegrees, 1e-9);
+        (c.Area.MaxLatitude - c.Area.MinLatitude).ShouldBe(SearchCriteria.MinBoxDegrees, 1e-9);
+        ((c.Area.MinLongitude + c.Area.MaxLongitude) / 2).ShouldBe(99.98005, 1e-9);
+    }
 }

@@ -44,10 +44,13 @@ public sealed class AdminAction
         ActorId = actorId,
         Kind = kind,
         TargetId = targetId,
-        Subject = subject.Length > SubjectMaxLength ? subject[..SubjectMaxLength] : subject,
-        Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+        Subject = Shorten(subject, SubjectMaxLength),
+        Reason = string.IsNullOrWhiteSpace(reason) ? null : Shorten(reason.Trim(), ReasonMaxLength),
         At = now,
     };
+
+    /// <summary>The log keeps an excerpt of long texts (e.g. a 1000-character note) so recording never fails.</summary>
+    private static string Shorten(string text, int max) => text.Length <= max ? text : string.Concat(text.AsSpan(0, max - 1), "…");
 
     /// <summary>Bans and deletions must say why (1–500 characters); the reason is shown in the log and to the affected user.</summary>
     public static Result<string> RequireReason(string? reason)

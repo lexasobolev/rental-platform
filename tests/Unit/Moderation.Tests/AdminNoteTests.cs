@@ -24,3 +24,17 @@ public class AdminNoteTests
         AdminNote.Write(Guid.NewGuid(), Guid.NewGuid(), "x", (NoteVisibility)42, Now).IsSuccess.ShouldBeFalse();
     }
 }
+
+public class AdminActionTests
+{
+    [Fact]
+    public void LongTexts_AreShortened_SoTheLogEntryAlwaysFits()
+    {
+        var action = AdminAction.Record(
+            Guid.NewGuid(), AdminActionKind.AddNote, Guid.NewGuid(), new string('t', 300), new string('r', 1200), DateTimeOffset.UnixEpoch);
+
+        action.Reason!.Length.ShouldBe(AdminAction.ReasonMaxLength);
+        action.Reason.ShouldEndWith("…");
+        action.Subject.Length.ShouldBe(AdminAction.SubjectMaxLength);
+    }
+}

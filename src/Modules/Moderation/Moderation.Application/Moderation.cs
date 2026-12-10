@@ -119,7 +119,7 @@ public sealed class ResolveReportHandler(
         var applied = action switch
         {
             ModerationAction.Hide => await listings.HideAsync(report.ListingId, report.ModeratorNote!, ct),
-            ModerationAction.Approve => listing?.IsActive == true || await listings.ApproveAsync(report.ListingId, ct),
+            ModerationAction.Approve => await listings.ApproveAsync(report.ListingId, ct),
             _ => true,
         };
         if (!applied)
