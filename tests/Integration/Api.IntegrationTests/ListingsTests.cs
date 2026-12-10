@@ -163,16 +163,42 @@ public class ListingsTests(ApiFactory factory)
         var listing = await owner.Client.GetFromJsonAsync<ListingResponse>($"/api/listings/{id}");
         listing!.Photos.Select(p => p.Id).ShouldBe(new[] { second.Id, first.Id });
 
-        // Photo URLs work without a token (img tags send none), also while the listing is a draft.
+        // Img tags send no bearer token: a draft's photo URL handed to its owner carries a signed token instead.
+        first.Url.ShouldContain("?t=");
         (await anonymous.GetAsync(new Uri(first.Url, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var plain = first.Url[..first.Url.IndexOf('?', StringComparison.Ordinal)];
+        (await anonymous.GetAsync(new Uri(plain, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await anonymous.GetAsync(new Uri(plain + "?t=forged", UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
         (await TestListings.ActionAsync(owner.Client, id, "publish")).EnsureSuccessStatusCode();
-        var served = await anonymous.GetAsync(new Uri(first.Url, UriKind.Relative));
+        var served = await anonymous.GetAsync(new Uri(plain, UriKind.Relative));
+        served.Headers.CacheControl!.Public.ShouldBeTrue();
         served.StatusCode.ShouldBe(HttpStatusCode.OK);
         served.Content.Headers.ContentType!.MediaType.ShouldBe("image/png");
         (await served.Content.ReadAsByteArrayAsync()).ShouldBe(firstBytes);
 
-        (await owner.Client.DeleteAsync(new Uri(second.Url, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var secondPlain = second.Url[..second.Url.IndexOf('?', StringComparison.Ordinal)];
+        (await owner.Client.DeleteAsync(new Uri(secondPlain, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await anonymous.GetAsync(new Uri(second.Url, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task HidingOrDeletingAListing_TakesItsPhotosOffline_ButModeratorsCanStillSeeThem()
+    {
+        var owner = await TestUsers.CreateAsync(factory);
+        var moderator = await TestUsers.CreateModeratorAsync(factory);
+        using var anonymous = factory.CreateClient();
+        var id = await TestListings.CreateActiveAsync(owner.Client);
+        var publicUrl = (await anonymous.GetFromJsonAsync<ListingResponse>($"/api/listings/{id}"))!.Photos.Single().Url;
+        publicUrl.ShouldNotContain("?t=");
+
+        (await moderator.Client.PostAsJsonAsync($"/api/moderation/listings/{id}/delete", new { reason = "Scam" })).EnsureSuccessStatusCode();
+
+        (await anonymous.GetAsync(new Uri(publicUrl, UriKind.Relative))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var signed = (await moderator.Client.GetFromJsonAsync<ListingResponse>($"/api/listings/{id}"))!.Photos.Single().Url;
+        var photo = await anonymous.GetAsync(new Uri(signed, UriKind.Relative));
+        photo.StatusCode.ShouldBe(HttpStatusCode.OK);
+        photo.Headers.CacheControl!.NoStore.ShouldBeTrue();
     }
 
     [Fact]

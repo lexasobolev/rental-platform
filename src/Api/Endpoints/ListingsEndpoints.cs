@@ -30,16 +30,18 @@ internal static class ListingsEndpoints
             (await handler.HandleAsync(id, user.ToViewer(), ct)).ToHttp());
 
         listings.MapGet("/{id:guid}/photos/{photoId:guid}", async (
-            Guid id, Guid photoId, HttpContext http, GetPhotoHandler handler, CancellationToken ct) =>
+            Guid id, Guid photoId, string? t, HttpContext http, GetPhotoHandler handler, CancellationToken ct) =>
         {
-            var photo = await handler.HandleAsync(id, photoId, ct);
+            var photo = await handler.HandleAsync(id, photoId, t, ct);
             if (!photo.IsSuccess)
             {
                 return ResultHttp.Problem(photo.Error!);
             }
 
-            // Photo files never change (a new upload gets a new id), so they can be cached for long.
-            http.Response.Headers.CacheControl = "public, max-age=604800, immutable";
+            // Photo files never change (a new upload gets a new id), so public ones can be cached for long. Photos of
+            // listings visitors cannot see stay out of shared caches, so hiding a listing takes them offline.
+            http.Response.Headers.CacheControl = photo.Value!.IsPublic ? "public, max-age=604800, immutable" : "private, no-store";
+            http.Response.Headers.XContentTypeOptions = "nosniff";
             return Results.Stream(photo.Value!.Content, photo.Value.ContentType);
         });
 

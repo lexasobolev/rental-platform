@@ -39,6 +39,8 @@ public static class ListingsModuleRegistration
         services.AddScoped<IListingQueries, ListingQueries>();
         services.AddScoped<IFavoriteRepository, FavoriteRepository>();
         services.AddSingleton<IPhotoStorage, LocalPhotoStorage>();
+        services.AddDataProtection();
+        services.AddSingleton<IPhotoLinks, DataProtectionPhotoLinks>();
         services.AddScoped<IListingsModule, ListingsModule>();
         services.AddScoped<IModuleDatabase, ListingsModuleDatabase>();
 
