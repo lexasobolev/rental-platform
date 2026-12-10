@@ -91,7 +91,7 @@ public static class ApproximateLocation
     public static double Round(double coordinate) => Math.Round(coordinate, Decimals);
 }
 
-public sealed class GetListingHandler(IListingRepository repository, IListingQueries queries, IUserDirectory users)
+public sealed class GetListingHandler(IListingRepository repository, IListingQueries queries, IUserDirectory users, IPhotoLinks links)
 {
     public async Task<Result<ListingView>> HandleAsync(Guid listingId, Viewer viewer, CancellationToken cancellationToken)
     {
@@ -127,7 +127,7 @@ public sealed class GetListingHandler(IListingRepository repository, IListingQue
             d.Island,
             privileged ? d.Latitude : ApproximateLocation.Round(d.Latitude),
             privileged ? d.Longitude : ApproximateLocation.Round(d.Longitude),
-            listing.Photos.Select(p => UploadPhotoHandler.ToDto(listing.Id, p)).ToList(),
+            listing.Photos.Select(p => UploadPhotoHandler.ToDto(listing.Id, p, listing.IsPublic ? null : links)).ToList(),
             listing.PublishedAt,
             listing.UpdatedAt,
             !privileged,
@@ -144,8 +144,14 @@ public sealed class GetListingHandler(IListingRepository repository, IListingQue
     }
 }
 
-public sealed class MyListingsHandler(IListingQueries queries)
+public sealed class MyListingsHandler(IListingQueries queries, IPhotoLinks links)
 {
-    public Task<IReadOnlyList<ListingCard>> HandleAsync(Guid ownerId, CancellationToken cancellationToken) =>
-        queries.MineAsync(ownerId, cancellationToken);
+    /// <summary>The owner's listings; covers of listings visitors cannot see get signed URLs (see GetPhotoHandler).</summary>
+    public async Task<IReadOnlyList<ListingCard>> HandleAsync(Guid ownerId, CancellationToken cancellationToken)
+    {
+        var cards = await queries.MineAsync(ownerId, cancellationToken);
+        return cards
+            .Select(c => c.Status == ListingStatus.Active || c.CoverPhotoUrl is null ? c : c with { CoverPhotoUrl = PhotoUrls.WithToken(c.CoverPhotoUrl, links) })
+            .ToList();
+    }
 }
