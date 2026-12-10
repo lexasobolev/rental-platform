@@ -78,4 +78,44 @@ public class SmartSearchTests
         search.Understood.ShouldContain("near Srithanu");
         search.Understood.ShouldContain("with a pet");
     }
+
+    [Theory]
+    [InlineData("house for up to 3 months")]
+    [InlineData("max 2 bedrooms please")]
+    [InlineData("under 30, 2 bedrooms")]
+    [InlineData("under 999999999999999999999999999999999 baht")]
+    public void Keywords_DoNotMistakeOtherNumbersForAPrice(string text) =>
+        KeywordInterpreter.Interpret(text, Today).PriceMax.ShouldBeNull();
+
+    [Theory]
+    [InlineData("pool villa 45k", 45000)]
+    [InlineData("до 30 тыс", 30000)]
+    [InlineData("under ฿900", 900)]
+    [InlineData("below 25000", 25000)]
+    public void Keywords_ReadPrices_WithAMarkerOrAtLeastAThousand(string text, int expected) =>
+        KeywordInterpreter.Interpret(text, Today).PriceMax.ShouldBe(expected);
+
+    [Fact]
+    public void Keywords_Russian_PlacesAndPets_WithoutMistakingWordsForAHouse()
+    {
+        var i = KeywordInterpreter.Interpret("квартира в Сритану, с домашним питомцем", Today);
+
+        i.Area.ShouldBe("Srithanu");
+        i.Type.ShouldBe("Apartment");
+        i.Pets.ShouldBe(true);
+    }
+
+    [Fact]
+    public void ModelAnswer_WithHugeOrOddValues_IsIgnoredNotThrown()
+    {
+        using var json = JsonDocument.Parse("""
+            { "priceMax": 1e40, "bedroomsMin": 99999999999, "stayMonths": 400, "island": "1", "type": "Villa, House",
+              "amenities": ["Wifi, Pool", "7"] }
+            """);
+
+        var i = SearchIntent.FromJson(json.RootElement);
+
+        i.ShouldBe(new SearchIntent(Amenities: i.Amenities));
+        i.Amenities.ShouldBeEmpty();
+    }
 }

@@ -10,6 +10,8 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   reload: () => Promise<void>;
+  /** Replaces the cached profile with one the server just returned (no extra request). */
+  updateUser: (profile: Profile) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -60,7 +62,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout, reload }), [user, loading, login, logout, reload]);
+  const updateUser = useCallback((profile: Profile) => setUser(profile), []);
+
+  const value = useMemo(() => ({ user, loading, login, logout, reload, updateUser }), [user, loading, login, logout, reload, updateUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

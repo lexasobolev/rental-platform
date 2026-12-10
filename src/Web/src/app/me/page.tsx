@@ -14,7 +14,8 @@ export default function ProfilePage() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    if (user) queueMicrotask(() => setForm(user));
+    // Fill the form once; later profile updates (e.g. choosing a site look) must not wipe unsaved edits.
+    if (user) queueMicrotask(() => setForm((current) => current ?? user));
   }, [user]);
 
   if (loading) return null;

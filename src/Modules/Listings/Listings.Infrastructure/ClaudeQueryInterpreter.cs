@@ -51,11 +51,15 @@ public sealed class ClaudeQueryInterpreter(
                 .FirstOrDefault(c => c.GetProperty("type").GetString() == "tool_use");
             return tool.ValueKind == JsonValueKind.Undefined ? null : SearchIntent.FromJson(tool.GetProperty("input"));
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        // Any failure of the optional model (network, timeout, odd JSON, out-of-range numbers) falls back to the
+        // keyword rules; only the caller's own cancellation propagates.
+#pragma warning disable CA1031 // See the comment above: catching everything here is the point.
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(e, "Smart search: Claude call failed, using keyword rules");
             return null;
         }
+#pragma warning restore CA1031
     }
 
     private JsonObject Body(string text, DateOnly today)

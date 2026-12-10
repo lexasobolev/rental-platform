@@ -43,8 +43,9 @@ export function ListingAdminPanel({ listingId, onChanged }: { listingId: string;
 
   if (!user?.isModerator || !listing) return null;
 
-  const run = async (action: () => Promise<unknown>, done: string) => {
-    if (busy) return;
+  /** Resolves to true only when the action succeeded, so forms are cleared only then. */
+  const run = async (action: () => Promise<unknown>, done: string): Promise<boolean> => {
+    if (busy) return false;
     setError(null);
     setBusy(true);
     try {
@@ -54,8 +55,10 @@ export function ListingAdminPanel({ listingId, onChanged }: { listingId: string;
       // The rest of the page (public view or the hidden-listing view) must follow: deleted, restored, notes changed.
       if (onChanged) onChanged();
       else router.refresh();
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -82,7 +85,7 @@ export function ListingAdminPanel({ listingId, onChanged }: { listingId: string;
           onSubmit={(e) => {
             e.preventDefault();
             if (!window.confirm("Delete this listing? Visitors and the owner will no longer see it. You can restore it later.")) return;
-            void run(() => post(`/api/moderation/listings/${listingId}/delete`, { reason }), "Listing deleted.").then(() => setReason(""));
+            void run(() => post(`/api/moderation/listings/${listingId}/delete`, { reason }), "Listing deleted.").then((ok) => ok && setReason(""));
           }}
         >
           <input
@@ -127,7 +130,8 @@ export function ListingAdminPanel({ listingId, onChanged }: { listingId: string;
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(() => post(`/api/moderation/listings/${listingId}/notes`, { text, visibility }), "Note added.").then(() => {
+            void run(() => post(`/api/moderation/listings/${listingId}/notes`, { text, visibility }), "Note added.").then((ok) => {
+              if (!ok) return;
               setText("");
               // Back to the safest audience, so the next internal remark is not published by accident.
               setVisibility("Internal");
