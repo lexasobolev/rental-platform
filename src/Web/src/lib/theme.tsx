@@ -30,7 +30,7 @@ const stored = (): InterfaceStyle => {
 };
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { user, reload } = useAuth();
+  const { user, updateUser } = useAuth();
   // Read on the client only; the value drives layout choices, not server-rendered markup.
   const [style, setLocal] = useState<InterfaceStyle>("lagoon");
 
@@ -42,14 +42,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setStyle = useCallback(
     async (next: InterfaceStyle) => {
+      const previous = style;
       setLocal(next);
       apply(next);
-      if (user) {
-        await put<Profile>("/api/me/interface-style", { style: next });
-        await reload();
+      if (!user) return;
+      try {
+        // Use the profile the server returns; reloading would also reset forms that show the profile (e.g. /me).
+        updateUser(await put<Profile>("/api/me/interface-style", { style: next }));
+      } catch (e) {
+        setLocal(previous);
+        apply(previous);
+        throw e;
       }
     },
-    [user, reload],
+    [user, style, updateUser],
   );
 
   const value = useMemo(() => ({ style, setStyle }), [style, setStyle]);
