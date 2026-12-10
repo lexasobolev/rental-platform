@@ -64,7 +64,18 @@ public sealed class ListingsModule(IListingRepository repository, TimeProvider c
     public async Task<bool> ApproveAsync(Guid listingId, CancellationToken cancellationToken)
     {
         var listing = await repository.GetAsync(listingId, cancellationToken);
-        if (listing is null || !listing.Approve(clock.GetUtcNow()).IsSuccess)
+        if (listing is null)
+        {
+            return false;
+        }
+
+        // Already active (perhaps out of search only because the owner is banned): nothing to approve.
+        if (listing.Status == ListingStatus.Active)
+        {
+            return true;
+        }
+
+        if (!listing.Approve(clock.GetUtcNow()).IsSuccess)
         {
             return false;
         }

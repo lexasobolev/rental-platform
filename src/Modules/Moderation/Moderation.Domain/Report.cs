@@ -113,6 +113,12 @@ public sealed class Report
             return AppError.Conflict("This report is already closed.");
         }
 
+        // Dismissing an automatic check would leave the listing waiting for review with no open report: nobody would see it again.
+        if (action == ModerationAction.Dismiss && Reason == ReportReason.AutomaticCheck)
+        {
+            return AppError.Validation("An automatic check must be approved or hidden, not dismissed.");
+        }
+
         var clean = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         if (action == ModerationAction.Hide && clean is null)
         {

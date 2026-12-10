@@ -57,4 +57,14 @@ public class ReportTests
         report.Status.ShouldBe(ReportStatus.Dismissed);
         report.Action.ShouldBe(ModerationAction.Dismiss);
     }
+
+    [Fact]
+    public void AutomaticCheck_CannotBeDismissed_OnlyApprovedOrHidden()
+    {
+        var report = Report.FromRules(Guid.NewGuid(), ["Price far below the area average"], Now);
+
+        report.Resolve(Guid.NewGuid(), ModerationAction.Dismiss, null, Now).IsSuccess.ShouldBeFalse();
+        report.Status.ShouldBe(ReportStatus.Open);
+        report.Resolve(Guid.NewGuid(), ModerationAction.Approve, null, Now).IsSuccess.ShouldBeTrue();
+    }
 }

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using RentalPlatform.Api.Endpoints;
 using RentalPlatform.Api.Infrastructure;
@@ -18,6 +19,18 @@ var connectionString = configuration.GetConnectionString("Default");
 
 // Host services
 builder.Services.AddProblemDetails();
+
+// The browser reaches the API through the Next.js rewrite (and later a reverse proxy), so the TCP peer is the proxy.
+// Trust X-Forwarded-For from loopback proxies (the defaults) plus any listed in "ForwardedHeaders:KnownProxies";
+// otherwise every visitor shares one rate-limit bucket.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var proxy in configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+    {
+        options.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
+    }
+});
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -81,6 +94,7 @@ builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors();

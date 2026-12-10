@@ -5,10 +5,19 @@ import { useRouter } from "next/navigation";
 import { buttonClass, ErrorText, Field, inputClass } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
-/** Where to go after signing in: the page that sent the user here (only same-site paths). */
+/**
+ * Where to go after signing in: the page that sent the user here, but only on this site. Resolving against our own
+ * origin catches tricks like "/\\evil.com" or "/%5Cevil.com", which browsers treat as another host.
+ */
 const nextPath = () => {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  if (!next) return "/";
+  try {
+    const url = new URL(next, window.location.origin);
+    return url.origin === window.location.origin && next.startsWith("/") ? url.pathname + url.search + url.hash : "/";
+  } catch {
+    return "/";
+  }
 };
 
 export default function LoginPage() {
