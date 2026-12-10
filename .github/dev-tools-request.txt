@@ -1,0 +1,1 @@
+versions Microsoft.AspNetCore.Identity.EntityFrameworkCore@10.0
