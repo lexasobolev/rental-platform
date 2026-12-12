@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using RentalPlatform.Api.IntegrationTests.Infrastructure;
@@ -17,14 +16,7 @@ public class SearchTests(ApiFactory factory)
 
     private sealed record Pin(Guid Id, double Latitude, double Longitude, decimal PriceMonthThb);
 
-    /// <summary>A tiny random area on Koh Phangan so each test only sees its own listings.</summary>
-    private static (double Lat, double Lon, string Bbox) PrivateArea()
-    {
-        var lat = 9.66 + (Random.Shared.NextDouble() * 0.15);
-        var lon = 99.95 + (Random.Shared.NextDouble() * 0.15);
-        var bbox = string.Create(CultureInfo.InvariantCulture, $"{lon - 0.0005},{lat - 0.0005},{lon + 0.0005},{lat + 0.0005}");
-        return (lat, lon, bbox);
-    }
+    private static (double Lat, double Lon, string Bbox) PrivateArea() => TestAreas.Next();
 
     private static object At((double Lat, double Lon, string Bbox) area, decimal price, int bedrooms = 1, string[]? amenities = null, string type = "Studio") =>
         TestListings.Input(price: price, bedrooms: bedrooms, latitude: area.Lat, longitude: area.Lon, amenities: amenities, propertyType: type);
