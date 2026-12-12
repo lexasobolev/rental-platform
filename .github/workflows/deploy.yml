@@ -1,0 +1,71 @@
+# Deploys to the production server (docs/deploy-oracle.md). Push the commit to deploy to the `release` branch,
+# or run it by hand from the Actions tab once this file is on main.
+# Repository secrets: DEPLOY_HOST (server IP), DEPLOY_USER (e.g. ubuntu), DEPLOY_SSH_KEY (private key), DEPLOY_SITE (SITE_ADDRESS).
+name: deploy
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # The server is ARM (Oracle Ampere A1); a native ARM runner builds the images without emulation.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Check the server is configured
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::warning::DEPLOY_HOST and the other deploy secrets are not set yet (docs/deploy-oracle.md, step 3); skipping."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+
+      - name: Build images
+        if: env.SKIP != '1'
+        run: |
+          tag=$(git rev-parse --short HEAD)
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          docker build -f src/Api/Dockerfile -t rental-api:$tag -t rental-api:latest .
+          docker build -f src/Web/Dockerfile -t rental-web:$tag -t rental-web:latest src/Web
+          docker save rental-api:$tag rental-api:latest rental-web:$tag rental-web:latest | gzip > images.tar.gz
+          ls -lh images.tar.gz
+
+      - name: SSH key
+        if: env.SKIP != '1'
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload and start
+        if: env.SKIP != '1'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh_cmd="ssh -i ~/.ssh/deploy $TARGET"
+          scp -i ~/.ssh/deploy images.tar.gz deploy/docker-compose.prod.yml deploy/Caddyfile deploy/backup.sh deploy/.env.example "$TARGET:/opt/rental/"
+          $ssh_cmd "set -e; cd /opt/rental
+            test -f .env || { echo 'Create /opt/rental/.env from .env.example first'; exit 1; }
+            chmod +x backup.sh
+            gunzip -c images.tar.gz | docker load && rm images.tar.gz
+            IMAGE_TAG=$TAG docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            docker image prune -f"
+
+      - name: Health check
+        if: env.SKIP != '1'
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "https://${{ secrets.DEPLOY_SITE }}/health" >/dev/null; then echo "healthy"; exit 0; fi
+            sleep 10
+          done
+          echo "The site did not answer on /health in 5 minutes"; exit 1

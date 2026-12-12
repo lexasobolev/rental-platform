@@ -1,0 +1,79 @@
+# Production stack for one small server (see docs/deploy-oracle.md):
+# Caddy (HTTPS) → web (Next.js) and api (.NET) → PostgreSQL. Data lives in named volumes; backups: deploy/backup.sh.
+# Images are built by .github/workflows/deploy.yml and loaded on the server, so nothing is pulled from a registry.
+name: rental
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rental
+      POSTGRES_USER: rental
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rental -d rental"]
+      interval: 5s
+      retries: 20
+    networks: [internal]
+
+  api:
+    image: rental-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Database=rental;Username=rental;Password=${POSTGRES_PASSWORD}
+      ForwardedHeaders__KnownNetworks__0: 172.30.0.0/24
+      Identity__RequireConfirmedEmail: ${REQUIRE_CONFIRMED_EMAIL:-false}
+      Identity__ModeratorEmails__0: ${MODERATOR_EMAIL:-}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__User: ${SMTP_USER:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__From: ${SMTP_FROM:-no-reply@localhost}
+      Listings__Ai__ApiKey: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - appdata:/app/data
+    networks: [internal]
+
+  web:
+    image: rental-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:8080
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web, api]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
+    networks: [internal]
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  pgdata:
+  appdata:
+  caddydata:
+  caddyconfig:
+
