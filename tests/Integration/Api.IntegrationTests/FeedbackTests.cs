@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using RentalPlatform.Api.IntegrationTests.Infrastructure;
@@ -58,12 +57,7 @@ public class FeedbackTests(ApiFactory factory)
         internetIncluded = true,
     };
 
-    private static (double Lat, double Lon, string Bbox) Area()
-    {
-        var lat = 9.67 + (Random.Shared.NextDouble() * 0.12);
-        var lon = 99.96 + (Random.Shared.NextDouble() * 0.12);
-        return (lat, lon, string.Create(CultureInfo.InvariantCulture, $"{lon - 0.002},{lat - 0.002},{lon + 0.002},{lat + 0.002}"));
-    }
+    private static (double Lat, double Lon, string Bbox) Area() => TestAreas.Next();
 
     [Fact]
     public async Task ListingPage_ShowsTerms_OwnerCard_AndOnlyApproximateLocationToThepublic()
