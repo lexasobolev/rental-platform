@@ -1,0 +1,40 @@
+# Keeps trying to create the free Oracle Ampere server (deploy/oracle-launch.sh) for up to ~5.5 hours.
+# Start: push to branch tools/oracle-launch, or "Re-run all jobs" on the last run.
+# Secrets (docs/deploy-oracle.md): OCI_CONFIG (config file preview from Oracle "Add API key"),
+# OCI_PRIVATE_KEY (the downloaded .pem), MODERATOR_EMAIL.
+name: oracle-launch
+on:
+  push:
+    branches: [tools/oracle-launch]
+  workflow_dispatch:
+concurrency: oracle-launch
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: OCI CLI and config
+        env:
+          OCI_CONFIG: ${{ secrets.OCI_CONFIG }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+        run: |
+          [ -n "$OCI_CONFIG" ] && [ -n "$OCI_PRIVATE_KEY" ] || { echo "::error::Add OCI_CONFIG and OCI_PRIVATE_KEY secrets"; exit 1; }
+          pipx install oci-cli >/dev/null
+          mkdir -p ~/.oci
+          printf '%s\n' "$OCI_PRIVATE_KEY" > ~/.oci/key.pem
+          printf '%s\n' "$OCI_CONFIG" | grep -v '^key_file' > ~/.oci/config
+          echo "key_file=$HOME/.oci/key.pem" >> ~/.oci/config
+          chmod 600 ~/.oci/key.pem ~/.oci/config
+          echo "OCI_TENANCY=$(grep '^tenancy' ~/.oci/config | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_ENV"
+      - name: Try to create the server
+        env:
+          MODERATOR_EMAIL: ${{ secrets.MODERATOR_EMAIL }}
+          SSH_PUBLIC_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINIUjOydhef8X8w+F5zSiM3UiOD7yhigz7Cz8dyX3r1Q rental-deploy
+          MAX_MINUTES: "330"
+        run: |
+          cd "$RUNNER_TEMP"
+          bash "$GITHUB_WORKSPACE/deploy/oracle-launch.sh" | tee launch.log
+          grep PUBLIC_IP launch.log >> "$GITHUB_STEP_SUMMARY" || true

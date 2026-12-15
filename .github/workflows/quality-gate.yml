@@ -96,6 +96,19 @@ jobs:
             dotnet ef database update 0 --project "$proj" --startup-project src/Api --context "${module}DbContext"
           done
 
+  images:
+    # The production images (deploy/) must keep building; ARM like the Oracle server.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f src/Api/Dockerfile -t rental-api:ci .
+      - run: docker build -f src/Web/Dockerfile -t rental-web:ci src/Web
+      - name: Smoke test the web image
+        run: |
+          docker run -d --name web -p 3000:3000 -e API_URL=http://localhost:1 rental-web:ci
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:3000/login && exit 0; sleep 2; done
+          docker logs web; exit 1
+
   secrets:
     runs-on: ubuntu-latest
     steps:
