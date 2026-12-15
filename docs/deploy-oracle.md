@@ -15,7 +15,8 @@
    - Networking: оставьте создание новой VCN и **публичного IPv4**.
    - SSH keys: вставьте содержимое `rental.pub`.
    - Boot volume: можно 100 ГБ (бесплатно до 200 ГБ на аккаунт).
-   - Если пишет *Out of capacity* — попробуйте другой Availability Domain или повторите через несколько часов.
+   - Если пишет *Out of capacity* (частая ситуация), запустите в Cloud Shell `deploy/oracle-launch.sh`: он пытается
+     создать сервер раз в минуту с теми же настройками и скриптом первой загрузки `deploy/cloud-init.sh`.
 4. Откройте порты в облачном файрволе: страница инстанса → Subnet → **Security List → Add Ingress Rules**:
    Source `0.0.0.0/0`, TCP, порты `80,443` (и UDP `443` для HTTP/3, необязательно).
 5. Запишите **Public IP** сервера.
