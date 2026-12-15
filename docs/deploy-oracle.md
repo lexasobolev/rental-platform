@@ -21,6 +21,16 @@
    Source `0.0.0.0/0`, TCP, порты `80,443` (и UDP `443` для HTTP/3, необязательно).
 5. Запишите **Public IP** сервера.
 
+### Если сервер не создаётся (Out of capacity): попытки из GitHub Actions
+
+1. Oracle: профиль (иконка справа вверху) → **My profile → API keys → Add API key → Generate API key pair**.
+   Скачайте приватный ключ (.pem), нажмите **Add** и скопируйте показанный *Configuration file preview*.
+2. GitHub → Settings → Secrets and variables → Actions, три секрета:
+   `OCI_CONFIG` — текст preview целиком, `OCI_PRIVATE_KEY` — содержимое .pem, `MODERATOR_EMAIL` — ваш email.
+3. Запуск: пуш в ветку `tools/oracle-launch` (или **Re-run all jobs** у последнего запуска workflow *oracle-launch*).
+   Один запуск пытается ~5,5 часа; когда сервер создан, IP будет в Summary запуска.
+   После этого API-ключ можно удалить в Oracle.
+
 ## 2. Подготовка сервера (один раз)
 
 ```

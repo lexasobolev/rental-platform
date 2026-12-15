@@ -10,8 +10,10 @@ NAME=${NAME:-rental}
 OCPUS=${OCPUS:-2}
 MEMORY_GB=${MEMORY_GB:-12}
 SUBNET_NAME=${SUBNET_NAME:-public subnet-rental-vcn}
-INTERVAL=${INTERVAL:-60}
-TENANCY=${OCI_TENANCY:?run this in Oracle Cloud Shell}
+INTERVAL=${INTERVAL:-150}
+MAX_MINUTES=${MAX_MINUTES:-0}   # 0 = forever
+START=$(date +%s)
+TENANCY=${OCI_TENANCY:?set OCI_TENANCY (preset in Oracle Cloud Shell)}
 
 AD=$(oci iam availability-domain list -c "$TENANCY" --query 'data[0].name' --raw-output)
 SUBNET=$(oci network subnet list -c "$TENANCY" --all --query "data[?\"display-name\"=='$SUBNET_NAME'].id | [0]" --raw-output)
@@ -36,5 +38,17 @@ while true; do
     --ssh-authorized-keys-file ssh-key.pub --user-data-file cloud-init.sh 2>&1)
   if echo "$out" | grep -q '"lifecycle-state"'; then echo "$(date -u +%FT%TZ) attempt $attempt: CREATED"; break; fi
   echo "$(date -u +%FT%TZ) attempt $attempt: $(echo "$out" | grep -o '"message": "[^"]*' | head -1 | cut -c13-90)"
+  if [ "$MAX_MINUTES" -gt 0 ] && [ $(( $(date +%s) - START + INTERVAL )) -gt $(( MAX_MINUTES * 60 )) ]; then
+    echo "Gave up after $MAX_MINUTES minutes"; exit 2
+  fi
   sleep "$INTERVAL"
 done
+
+# Report the public IP once the instance is up.
+id=$(oci compute instance list -c "$TENANCY" --display-name "$NAME" --query "data[?\"lifecycle-state\"!='TERMINATED'].id | [0]" --raw-output)
+for _ in $(seq 1 30); do
+  ip=$(oci compute instance list-vnics --instance-id "$id" --query 'data[0]."public-ip"' --raw-output 2>/dev/null)
+  [ -n "$ip" ] && [ "$ip" != null ] && break
+  sleep 20
+done
+echo "PUBLIC_IP=$ip  SITE=$ip.sslip.io"
