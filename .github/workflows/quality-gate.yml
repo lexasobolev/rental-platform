@@ -97,8 +97,8 @@ jobs:
           done
 
   images:
-    # The production images (deploy/) must keep building; ARM like the Oracle server.
-    runs-on: ubuntu-24.04-arm
+    # The production images (deploy/) must keep building, on the same architecture as deploy.yml.
+    runs-on: ubuntu-24.04  # x86-64 server (Contabo); use ubuntu-24.04-arm for an ARM server
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f src/Api/Dockerfile -t rental-api:ci .

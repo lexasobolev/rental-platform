@@ -1,6 +1,6 @@
-# Deploys to the production server (docs/deploy-oracle.md). Push the commit to deploy to the `release` branch,
+# Deploys to the production server (docs/deploy-contabo.md; docs/deploy-oracle.md for an Oracle ARM server). Push the commit to deploy to the `release` branch,
 # or run it by hand from the Actions tab once this file is on main.
-# Repository secrets: DEPLOY_HOST (server IP), DEPLOY_USER (e.g. ubuntu), DEPLOY_SSH_KEY (private key), DEPLOY_SITE (SITE_ADDRESS).
+# Repository secrets: DEPLOY_HOST (server IP), DEPLOY_USER (root on Contabo, ubuntu on Oracle), DEPLOY_SSH_KEY (private key), DEPLOY_SITE (SITE_ADDRESS).
 name: deploy
 
 on:
@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   deploy:
-    # The server is ARM (Oracle Ampere A1); a native ARM runner builds the images without emulation.
-    runs-on: ubuntu-24.04-arm
+    # The runner's CPU architecture must match the server's (images are built natively, no emulation).
+    runs-on: ubuntu-24.04  # x86-64 server (Contabo); use ubuntu-24.04-arm for an ARM server
     timeout-minutes: 30
     steps:
       - name: Check the server is configured
@@ -46,6 +46,18 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
           ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: First-time server setup (Docker, firewall, backups, .env)
+        if: env.SKIP != '1'
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+          MODERATOR_EMAIL: ${{ secrets.MODERATOR_EMAIL }}
+        run: |
+          ssh_cmd="ssh -i ~/.ssh/deploy $TARGET"
+          if $ssh_cmd "command -v docker >/dev/null && test -f /opt/rental/.env"; then echo "already set up"; exit 0; fi
+          sed "s|__MODERATOR_EMAIL__|$MODERATOR_EMAIL|" deploy/cloud-init.sh > first-boot.sh
+          scp -i ~/.ssh/deploy first-boot.sh "$TARGET:/tmp/first-boot.sh"
+          $ssh_cmd "sudo SETUP_USER=\$(whoami) bash /tmp/first-boot.sh; sudo tail -n 5 /var/log/rental-setup.log; test -f /opt/rental/.env"
 
       - name: Upload and start
         if: env.SKIP != '1'
