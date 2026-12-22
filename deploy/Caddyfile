@@ -1,0 +1,23 @@
+# SITE_ADDRESS is a domain (rentals.example.com) or, without one, <server-ip>.sslip.io; Caddy gets the HTTPS certificate.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# API and live chat go straight to .NET (WebSockets included); everything else is the Next.js site.
+	@api path /api/* /hubs/* /health
+	handle @api {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	request_body /api/* {
+		max_size 12MB
+	}
+}

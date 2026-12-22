@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const apiUrl = process.env.API_URL ?? "http://localhost:5000";
 
 const nextConfig: NextConfig = {
+  // A self-contained server bundle for the Docker image (deploy/); `next start` locally is unaffected.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
